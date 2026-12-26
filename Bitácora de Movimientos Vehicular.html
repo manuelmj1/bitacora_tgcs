@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Bitácora de Movimientos Vehicular</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- SheetJS (xlsx) para exportar a Excel real -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            500: '#2563eb',
+                            600: '#1d4ed8',
+                            700: '#1e40af',
+                            900: '#1e3a8a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f1f5f9;
+        }
+        /* Ocultar flechas en inputs numéricos para vista móvil limpia */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        .safe-bottom {
+            padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
+        }
+        @keyframes slideUp {
+            from { transform: translate(-50%, 100%); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+        .toast-enter {
+            animation: slideUp 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-slate-900 min-h-screen flex flex-col">
+
+    <!-- ENCABEZADO SUPERIOR -->
+    <header class="bg-slate-900 text-white sticky top-0 z-30 shadow-md">
+        <div class="max-w-lg mx-auto px-4 py-3 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-brand-500 p-2 rounded-xl text-white shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 17a2 2 0 11-4 0 2 2 0 014 0zM19 17a2 2 0 11-4 0 2 2 0 014 0z" />
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 16V6a1 1 0 00-1-1H4a1 1 0 00-1 1v10a1 1 0 001 1h1m8-1a1 1 0 01-1 1H9m4-1V8a1 1 0 011-1h2.586a1 1 0 01.707.293l3.414 3.414a1 1 0 01.293.707V16a1 1 0 01-1 1h-1m-6-1a1 1 0 001 1h1M5 17a2 2 0 104 0m-4 0a2 2 0 114 0m6 0a2 2 0 104 0m-4 0a2 2 0 114 0" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base leading-tight tracking-tight">Bitácora de Movimientos Vehicular</h1>
+                    <p class="text-[11px] text-slate-300 font-medium">Control de rutas y combustible</p>
+                </div>
+            </div>
+            <!-- Botón rápido Exportar Excel -->
+            <button id="btnHeaderExcel" type="button" class="flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-95 transition text-white text-xs font-bold px-3 py-2 rounded-xl shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                </svg>
+                Excel
+            </button>
+        </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 max-w-lg w-full mx-auto px-4 pt-4 pb-28">
+
+        <!-- ======================================================= -->
+        <!-- PESTAÑA 1: REGISTRAR (Activa por defecto)               -->
+        <!-- ======================================================= -->
+        <section id="viewForm" class="space-y-4">
+
+            <!-- Banner modo edición (oculto por defecto) -->
+            <div id="editBanner" class="hidden bg-amber-100 border-2 border-amber-400 text-amber-900 px-3.5 py-2.5 rounded-2xl flex items-center justify-between shadow-sm">
+                <div class="flex items-center gap-2 text-xs font-bold">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-amber-700 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                    </svg>
+                    <span>Editando registro existente</span>
+                </div>
+                <button type="button" id="btnCancelEdit" class="bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-bold px-3 py-1.5 rounded-xl transition">
+                    Cancelar
+                </button>
+            </div>
+
+            <!-- Formulario principal -->
+            <form id="tripForm" class="bg-white rounded-3xl shadow-sm border border-slate-200 p-4 space-y-4">
+
+                <!-- 1. Fecha y SR -->
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="inputFecha" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">Fecha *</label>
+                        <input type="date" id="inputFecha" required
+                            class="w-full bg-slate-50 border-2 border-slate-300 focus:border-brand-500 focus:bg-white rounded-2xl px-3 py-3 text-sm font-semibold text-slate-900 outline-none transition">
+                    </div>
+                    <div>
+                        <label for="inputSR" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">SR</label>
+                        <input type="text" id="inputSR" placeholder="Ej. SR-1234"
+                            class="w-full bg-slate-50 border-2 border-slate-300 focus:border-brand-500 focus:bg-white rounded-2xl px-3 py-3 text-sm font-semibold text-slate-900 outline-none transition">
+                    </div>
+                </div>
+
+                <!-- 2. CLIENTE / MOTIVO (Desplegable) -->
+                <div>
+                    <label for="inputCliente" class="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">CLIENTE / MOTIVO</label>
+                    <select id="inputCliente"
+                        class="w-full bg-slate-50 border-2 border-slate-300 focus:border-brand-500 focus:bg-white rounded-2xl px-3.5 py-3 text-sm font-semibold text-slate-900 outline-none transition">
+                        <option value="">Seleccionar...</option>
+                        <option value="WALMART">WALMART</option>
+                        <option value="LIVERPOOL">LIVERPOOL</option>
+                        <option value="SORIANA">SORIANA</option>
+                        <option value="CHEDRAUI">CHEDRAUI</option>
+                        <option value="COSTCO">COSTCO</option>
+                        <option value="HOME DEPOT">HOME DEPOT</option>
+                        <option value="FEDEX">FEDEX</option>
+                        <option value="CARGA DE GASOLINA">CARGA DE GASOLINA</option>
+                        <option value="OTRO..">OTRO..</option>
+                    </select>
+                    <!-- Campo dinámico solo visible si se elige OTRO.. -->
+                    <div id="clienteOtroWrapper" class="hidden mt-2">
+                        <input type="text" id="inputClienteOtro" placeholder="Especificar cliente o motivo..."
+                            class="w-full bg-slate-50 border-2 border-slate-300 focus:border-brand-500 focus:bg-white rounded-2xl px-3.5 py-3 text-sm font-semibold text-slate-900 outline-none transition">
+                    </div>
+                </div>
+
+                <hr class="border-slate-100">
+
+                <!-- 3. Origen con botón GPS -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="inputOrigen" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">Origen *</label>
+                        <span id="origenCoordsBadge" class="hidden text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">GPS fijado</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="inputOrigen" required placeholder="Punto de salida..."
+                            class="flex-1 min-w-0 bg-slate-50 border-2 border-slate-300 focus:border-brand-500 focus:bg-white rounded-2xl px-3.5 py-3 text-sm font-semibold text-slate-900 outline-none transition">
+                        <button type="button" id="btnGpsOrigen" title="Obtener ubicación actual"
+                            class="bg-brand-600 hover:bg-brand-700 active:scale-95 text-white px-4 rounded-2xl flex items-center justify-center gap-1.5 font-bold text-xs shadow-sm transition shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>GPS</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4. Destino con botón GPS -->
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="inputDestino" class="block text-xs font-bold text-slate-700 uppercase tracking-wide">Destino *</label>
+                        <span id="destinoCoordsBadge" class="hidden text-[10px] font-bold bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">GPS fijado</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="inputDestino" required placeholder="Punto de llegada..."
+                            class="flex-1 min-w-0 bg-slate-50 border-2 border-slate-300 focus:border-brand-500 focus:bg-white rounded-2xl px-3.5 py-3 text-sm font-semibold text-slate-900 outline-none transition">
+                        <button type="button" id="btnGpsDestino" title="Obtener ubicación actual"
+                            class="bg-brand-600 hover:bg-brand-700 active:scale-95 text-white px-4 rounded-2xl flex items-center justify-center gap-1.5 font-bold text-xs shadow-sm transition shrink-0">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                            </svg>
+                            <span>GPS</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 5. Kilometraje (Km Inicial, Km Recorridos, Km Final) -->
+                <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-slate-700 uppercase tracking-wide">Odómetro y Distancia</span>
+                        <span id="distanceCalcHint" class="hidden text-[10px] font-bold bg-brand-100 text-brand-700 px-2 py-0.5 rounded-full">Calculado por GPS</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label for="inputKmInicial" class="block text-[11px] font-bold text-slate-600 mb-1">Km inicial *</label>
+                            <input type="number" step="0.1" id="inputKmInicial" required placeholder="0"
+                                class="w-full bg-white border-2 border-slate-300 focus:border-brand-500 rounded-xl px-2.5 py-2.5 text-sm font-bold text-slate-900 outline-none">
+                        </div>
+                        <div>
+                            <label for="inputKmRecorridos" class="block text-[11px] font-bold text-brand-700 mb-1">Km recorridos</label>
+                            <input type="number" step="0.1" id="inputKmRecorridos" placeholder="0"
+                                class="w-full bg-brand-50 border-2 border-brand-300 focus:border-brand-600 rounded-xl px-2.5 py-2.5 text-sm font-extrabold text-brand-900 outline-none">
+                        </div>
+                        <div>
+                            <label for="inputKmFinal" class="block text-[11px] font-bold text-slate-600 mb-1">Km final *</label>
+                            <input type="number" step="0.1" id="inputKmFinal" required placeholder="0"
+                                class="w-full bg-white border-2 border-slate-300 focus:border-brand-500 rounded-xl px-2.5 py-2.5 text-sm font-bold text-slate-900 outline-none">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6. Sección desplegable: Carga de Combustible -->
+                <div class="border-2 border-slate-200 rounded-2xl overflow-hidden">
+                    <button type="button" id="toggleFuelBtn" class="w-full flex items-center justify-between px-4 py-3 bg-slate-50 hover:bg-slate-100 transition text-left">
+                        <div class="flex items-center gap-2">
+                            <span class="text-base" aria-hidden="true">&#9981;</span>
+                            <span class="text-xs font-extrabold text-slate-800 uppercase tracking-wide">Carga de Combustible</span>
+                        </div>
+                        <svg id="fuelChevron" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-500 transition-transform duration-200" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+
+                    <div id="fuelSection" class="hidden p-3.5 bg-white border-t border-slate-200 space-y-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="inputMonto" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Monto ($)</label>
+                                <input type="number" step="0.01" id="inputMonto" placeholder="0.00"
+                                    class="w-full bg-slate-50 border-2 border-slate-300 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 outline-none">
+                            </div>
+                            <div>
+                                <label for="inputLitros" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Litros</label>
+                                <input type="number" step="0.01" id="inputLitros" placeholder="0.00"
+                                    class="w-full bg-slate-50 border-2 border-slate-300 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 outline-none">
+                            </div>
+                        </div>
+                        <!-- Cálculo en vivo de precio por litro -->
+                        <div id="fuelMetrics" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 flex items-center justify-between text-xs font-bold text-emerald-900">
+                            <span id="metricPrecioLitro">Precio/L: --</span>
+                            <span id="metricRendimiento">Rendimiento: --</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Botón Principal Guardar -->
+                <button type="submit" id="btnSubmit"
+                    class="w-full bg-brand-600 hover:bg-brand-700 active:scale-[0.98] text-white font-extrabold text-base py-4 rounded-2xl shadow-lg shadow-brand-600/25 flex items-center justify-center gap-2 transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span id="btnSubmitText">Guardar movimiento</span>
+                </button>
+            </form>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- PESTAÑA 2: HISTORIAL                                    -->
+        <!-- ======================================================= -->
+        <section id="viewHistory" class="hidden space-y-3">
+
+            <!-- Tarjetas KPI de resumen -->
+            <div class="grid grid-cols-3 gap-2">
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 text-center">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Total Km</p>
+                    <p id="statTotalKm" class="text-base font-extrabold text-slate-900 mt-0.5">0</p>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 text-center">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Total Combustible $</p>
+                    <p id="statTotalMonto" class="text-base font-extrabold text-emerald-600 mt-0.5">$0</p>
+                </div>
+                <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 text-center">
+                    <p class="text-[10px] uppercase tracking-wider text-slate-500 font-bold">Total Litros</p>
+                    <p id="statTotalLitros" class="text-base font-extrabold text-amber-600 mt-0.5">0</p>
+                </div>
+            </div>
+
+            <!-- Botones de acción: Excel y Respaldo JSON -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 space-y-2.5">
+                <button type="button" id="btnExportExcel"
+                    class="w-full flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-extrabold py-3 px-4 rounded-xl shadow-sm transition">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                    </svg>
+                    Exportar a Excel (.xlsx)
+                </button>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" id="btnExportJson"
+                        class="flex items-center justify-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white text-xs font-bold py-2.5 px-3 rounded-xl shadow-sm transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        Guardar respaldo (.json)
+                    </button>
+                    <button type="button" id="btnImportJson"
+                        class="flex items-center justify-center gap-1.5 bg-brand-50 hover:bg-brand-100 active:scale-95 text-brand-700 border border-brand-200 text-xs font-bold py-2.5 px-3 rounded-xl transition">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        Restaurar respaldo (.json)
+                    </button>
+                    <input type="file" id="inputImportJson" accept=".json,application/json" class="hidden">
+                </div>
+            </div>
+
+            <!-- Barra de búsqueda -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-3 flex items-center gap-2">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                </svg>
+                <input type="text" id="searchInput" placeholder="Buscar por Cliente / Motivo, SR, origen o destino..."
+                    class="w-full text-sm font-medium text-slate-800 outline-none bg-transparent">
+                <button type="button" id="clearSearchBtn" class="hidden text-slate-400 hover:text-slate-700 p-1">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Lista de registros guardados -->
+            <div id="historyList" class="space-y-3"></div>
+
+            <!-- Estado vacío -->
+            <div id="emptyHistory" class="hidden text-center py-12 px-4 bg-white rounded-3xl border-2 border-dashed border-slate-300">
+                <p class="text-sm font-bold text-slate-800">Sin movimientos registrados</p>
+                <p class="text-xs text-slate-500 mt-1">Toca en "Registrar" para guardar tu primer recorrido.</p>
+            </div>
+        </section>
+
+        <!-- PIE DE PÁGINA / CRÉDITOS -->
+        <footer class="mt-6 pt-4 border-t border-slate-200 text-center space-y-0.5">
+            <p class="text-xs font-semibold text-slate-600">Diseñado por: <span class="text-slate-800 font-bold">Manuel Melchor</span></p>
+            <p class="text-[11px] font-medium text-slate-500">SSR Zona Península</p>
+        </footer>
+    </main>
+
+    <!-- NAVEGACIÓN INFERIOR -->
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-[0_-4px_20px_rgba(0,0,0,0.06)] z-30 safe-bottom">
+        <div class="max-w-lg mx-auto grid grid-cols-2">
+            <button type="button" id="tabRegistrar" class="flex flex-col items-center justify-center py-2.5 text-brand-600 font-bold transition">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+                </svg>
+                <span class="text-[11px]">Registrar</span>
+            </button>
+            <button type="button" id="tabHistorial" class="flex flex-col items-center justify-center py-2.5 text-slate-500 hover:text-slate-800 font-semibold transition relative">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 mb-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+                </svg>
+                <span class="text-[11px]">Historial</span>
+                <span id="navBadgeCount" class="hidden absolute top-1.5 right-[28%] bg-brand-600 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- MODAL DE CONFIRMACIÓN PARA ELIMINAR -->
+    <div id="deleteModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 bg-red-100 text-red-600 rounded-full flex items-center justify-center mx-auto">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="text-base font-extrabold text-slate-900">¿Eliminar registro?</h3>
+                <p class="text-xs text-slate-500 mt-1">Esta acción no se puede deshacer.</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" id="btnCancelDelete" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold">Cancelar</button>
+                <button type="button" id="btnConfirmDelete" class="py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">Eliminar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE IMPORTACIÓN JSON -->
+    <div id="importModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-xs w-full p-5 shadow-2xl text-center space-y-4">
+            <div class="w-12 h-12 bg-brand-100 text-brand-600 rounded-full flex items-center justify-center mx-auto">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                </svg>
+            </div>
+            <div>
+                <h3 class="text-base font-extrabold text-slate-900">Restaurar respaldo</h3>
+                <p id="importModalDesc" class="text-xs text-slate-600 mt-1.5 leading-relaxed">
+                    Se encontraron registros válidos. ¿Cómo deseas importarlos?
+                </p>
+            </div>
+            <div class="space-y-2">
+                <button type="button" id="btnImportMerge" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-bold transition">
+                    Combinar
+                </button>
+                <button type="button" id="btnImportReplace" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold transition">
+                    Reemplazar
+                </button>
+                <button type="button" id="btnImportCancel" class="w-full py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                    Cancelar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST DE NOTIFICACIONES -->
+    <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl max-w-[90vw] text-center toast-enter"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // ============================================================
+            // ESTADO Y PERSISTENCIA (localStorage)
+            // ============================================================
+            const STORAGE_KEY = 'bitacora_vehicular_registros_v1';
+            let records = [];
+            let editingId = null;
+            let deletingId = null;
+            let pendingImportRecords = null;
+            let currentCoords = {
+                origen: null,  // { lat, lng }
+                destino: null  // { lat, lng }
+            };
+
+            // ============================================================
+            // REFERENCIAS DOM (Con verificación segura)
+            // ============================================================
+            const el = (id) => document.getElementById(id);
+
+            const form = el('tripForm');
+            const inputFecha = el('inputFecha');
+            const inputSR = el('inputSR');
+            const inputCliente = el('inputCliente');
+            const clienteOtroWrapper = el('clienteOtroWrapper');
+            const inputClienteOtro = el('inputClienteOtro');
+            const inputOrigen = el('inputOrigen');
+            const inputDestino = el('inputDestino');
+            const btnGpsOrigen = el('btnGpsOrigen');
+            const btnGpsDestino = el('btnGpsDestino');
+            const origenCoordsBadge = el('origenCoordsBadge');
+            const destinoCoordsBadge = el('destinoCoordsBadge');
+            const inputKmInicial = el('inputKmInicial');
+            const inputKmRecorridos = el('inputKmRecorridos');
+            const inputKmFinal = el('inputKmFinal');
+            const distanceCalcHint = el('distanceCalcHint');
+            const toggleFuelBtn = el('toggleFuelBtn');
+            const fuelSection = el('fuelSection');
+            const fuelChevron = el('fuelChevron');
+            const inputMonto = el('inputMonto');
+            const inputLitros = el('inputLitros');
+            const fuelMetrics = el('fuelMetrics');
+            const metricPrecioLitro = el('metricPrecioLitro');
+            const metricRendimiento = el('metricRendimiento');
+
+            const viewForm = el('viewForm');
+            const viewHistory = el('viewHistory');
+            const tabRegistrar = el('tabRegistrar');
+            const tabHistorial = el('tabHistorial');
+            const historyList = el('historyList');
+            const emptyHistory = el('emptyHistory');
+            const searchInput = el('searchInput');
+            const clearSearchBtn = el('clearSearchBtn');
+            const navBadgeCount = el('navBadgeCount');
+
+            const editBanner = el('editBanner');
+            const btnCancelEdit = el('btnCancelEdit');
+            const btnSubmitText = el('btnSubmitText');
+            const btnHeaderExcel = el('btnHeaderExcel');
+            const btnExportExcel = el('btnExportExcel');
+            const deleteModal = el('deleteModal');
+            const btnCancelDelete = el('btnCancelDelete');
+            const btnConfirmDelete = el('btnConfirmDelete');
+            const btnExportJson = el('btnExportJson');
+            const btnImportJson = el('btnImportJson');
+            const inputImportJson = el('inputImportJson');
+            const importModal = el('importModal');
+            const importModalDesc = el('importModalDesc');
+            const btnImportMerge = el('btnImportMerge');
+            const btnImportReplace = el('btnImportReplace');
+            const btnImportCancel = el('btnImportCancel');
+            const toastEl = el('toast');
+
+            const statTotalKm = el('statTotalKm');
+            const statTotalMonto = el('statTotalMonto');
+            const statTotalLitros = el('statTotalLitros');
+
+            // ============================================================
+            // FUNCIONES UTILITARIAS
+            // ============================================================
+            function loadRecords() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    const parsed = raw ? JSON.parse(raw) : [];
+                    records = Array.isArray(parsed) ? parsed : [];
+                } catch (err) {
+                    console.error('Error al cargar localStorage:', err);
+                    records = [];
+                }
+            }
+
+            function saveRecords() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+                } catch (err) {
+                    showToast('Error al guardar en el dispositivo');
+                }
+            }
+
+            function getTodayISO() {
+                const now = new Date();
+                const year = now.getFullYear();
+                const month = String(now.getMonth() + 1).padStart(2, '0');
+                const day = String(now.getDate()).padStart(2, '0');
+                return `${year}-${month}-${day}`;
+            }
+
+            let toastTimeout = null;
+            function showToast(message) {
+                if (!toastEl) return;
+                toastEl.textContent = message;
+                toastEl.classList.remove('hidden');
+                clearTimeout(toastTimeout);
+                toastTimeout = setTimeout(() => {
+                    toastEl.classList.add('hidden');
+                }, 3000);
+            }
+
+            function escapeHtml(text) {
+                if (text === null || text === undefined) return '';
+                const div = document.createElement('div');
+                div.textContent = String(text);
+                return div.innerHTML;
+            }
+
+            // Fórmula de Haversine para distancia en km entre 2 coordenadas
+            function calculateHaversineKm(lat1, lon1, lat2, lon2) {
+                const R = 6371;
+                const dLat = (lat2 - lat1) * Math.PI / 180;
+                const dLon = (lon2 - lon1) * Math.PI / 180;
+                const a =
+                    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+                const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+                return Math.round((R * c) * 10) / 10;
+            }
+
+            // ============================================================
+            // GEOLOCALIZACIÓN Y NOMINATIM
+            // ============================================================
+            function fetchGPS(targetField) {
+                const btn = targetField === 'origen' ? btnGpsOrigen : btnGpsDestino;
+                const input = targetField === 'origen' ? inputOrigen : inputDestino;
+                const badge = targetField === 'origen' ? origenCoordsBadge : destinoCoordsBadge;
+                if (!btn || !input) return;
+
+                if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+                    showToast('GPS bloqueado: abre la app en HTTPS o localhost');
+                    return;
+                }
+
+                if (!navigator.geolocation) {
+                    showToast('Tu navegador no soporta GPS');
+                    return;
+                }
+
+                const originalHtml = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = `<svg class="animate-spin w-4 h-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg>`;
+
+                navigator.geolocation.getCurrentPosition(
+                    async (position) => {
+                        const lat = position.coords.latitude;
+                        const lng = position.coords.longitude;
+                        currentCoords[targetField] = { lat, lng };
+                        if (badge) badge.classList.remove('hidden');
+
+                        try {
+                            const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=17&addressdetails=1`, {
+                                headers: { 'Accept-Language': 'es' }
+                            });
+                            if (resp.ok) {
+                                const data = await resp.json();
+                                if (data && data.display_name) {
+                                    input.value = data.display_name.split(',').slice(0, 3).join(',').trim();
+                                } else {
+                                    input.value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                                }
+                            } else {
+                                input.value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                            }
+                        } catch (err) {
+                            input.value = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+                        }
+
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                        showToast(`Ubicación de ${targetField} obtenida`);
+                        tryCalculateGpsDistance();
+                    },
+                    (error) => {
+                        btn.disabled = false;
+                        btn.innerHTML = originalHtml;
+                        let msg = 'No se pudo obtener la ubicación GPS';
+                        if (error.code === error.PERMISSION_DENIED) {
+                            msg = 'Permiso de GPS denegado. Revisa los permisos del sitio.';
+                        } else if (error.code === error.POSITION_UNAVAILABLE) {
+                            msg = 'Ubicación no disponible. Activa el GPS del dispositivo.';
+                        } else if (error.code === error.TIMEOUT) {
+                            msg = 'Tiempo de espera GPS agotado';
+                        }
+                        showToast(msg);
+                    },
+                    { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+                );
+            }
+
+            function tryCalculateGpsDistance() {
+                if (currentCoords.origen && currentCoords.destino && inputKmRecorridos) {
+                    const dist = calculateHaversineKm(
+                        currentCoords.origen.lat, currentCoords.origen.lng,
+                        currentCoords.destino.lat, currentCoords.destino.lng
+                    );
+                    inputKmRecorridos.value = dist;
+                    if (distanceCalcHint) distanceCalcHint.classList.remove('hidden');
+                    updateKmFinalFromRecorridos();
+                    updateFuelMetrics();
+                }
+            }
+
+            // ============================================================
+            // CÁLCULOS DE KILOMETRAJE Y COMBUSTIBLE
+            // ============================================================
+            function updateKmFinalFromRecorridos() {
+                if (!inputKmInicial || !inputKmRecorridos || !inputKmFinal) return;
+                const ini = parseFloat(inputKmInicial.value);
+                const rec = parseFloat(inputKmRecorridos.value);
+                if (!isNaN(ini) && !isNaN(rec)) {
+                    inputKmFinal.value = (ini + rec).toFixed(1).replace(/\.0$/, '');
+                }
+            }
+
+            function updateRecorridosFromKmFinal() {
+                if (!inputKmInicial || !inputKmRecorridos || !inputKmFinal) return;
+                const ini = parseFloat(inputKmInicial.value);
+                const fin = parseFloat(inputKmFinal.value);
+                if (!isNaN(ini) && !isNaN(fin)) {
+                    const diff = Math.max(0, fin - ini);
+                    inputKmRecorridos.value = diff.toFixed(1).replace(/\.0$/, '');
+                    if (distanceCalcHint) distanceCalcHint.classList.add('hidden');
+                }
+                updateFuelMetrics();
+            }
+
+            function updateFuelMetrics() {
+                if (!inputMonto || !inputLitros || !fuelMetrics) return;
+                const monto = parseFloat(inputMonto.value);
+                const litros = parseFloat(inputLitros.value);
+                const rec = inputKmRecorridos ? parseFloat(inputKmRecorridos.value) : NaN;
+
+                let show = false;
+                if (metricPrecioLitro) {
+                    if (!isNaN(monto) && !isNaN(litros) && litros > 0) {
+                        metricPrecioLitro.textContent = `Precio/L: $${(monto / litros).toFixed(2)}`;
+                        show = true;
+                    } else {
+                        metricPrecioLitro.textContent = 'Precio/L: --';
+                    }
+                }
+                if (metricRendimiento) {
+                    if (!isNaN(rec) && rec > 0 && !isNaN(litros) && litros > 0) {
+                        metricRendimiento.textContent = `Rend.: ${(rec / litros).toFixed(1)} km/L`;
+                        show = true;
+                    } else {
+                        metricRendimiento.textContent = 'Rend.: --';
+                    }
+                }
+                fuelMetrics.classList.toggle('hidden', !show);
+            }
+
+            // ============================================================
+            // AUTOCOMPLETADO DESDE EL ÚLTIMO REGISTRO
+            // ============================================================
+            function autofillFromPreviousRecord() {
+                if (editingId !== null || records.length === 0) return;
+                const last = records[0];
+                if (last.kmFinal !== undefined && last.kmFinal !== null && last.kmFinal !== '' && inputKmInicial) {
+                    inputKmInicial.value = last.kmFinal;
+                }
+                if (last.destino && inputOrigen) {
+                    inputOrigen.value = last.destino;
+                }
+                if (last.destinoCoords) {
+                    currentCoords.origen = { ...last.destinoCoords };
+                    if (origenCoordsBadge) origenCoordsBadge.classList.remove('hidden');
+                }
+            }
+
+            // ============================================================
+            // DASHBOARD E HISTORIAL
+            // ============================================================
+            function updateDashboard() {
+                let totalKm = 0;
+                let totalMonto = 0;
+                let totalLitros = 0;
+
+                records.forEach((r) => {
+                    totalKm += parseFloat(r.kmRecorridos) || 0;
+                    totalMonto += parseFloat(r.monto) || 0;
+                    totalLitros += parseFloat(r.litros) || 0;
+                });
+
+                if (statTotalKm) statTotalKm.textContent = totalKm.toLocaleString('es-MX', { maximumFractionDigits: 1 });
+                if (statTotalMonto) statTotalMonto.textContent = '$' + totalMonto.toLocaleString('es-MX', { maximumFractionDigits: 2 });
+                if (statTotalLitros) statTotalLitros.textContent = totalLitros.toLocaleString('es-MX', { maximumFractionDigits: 2 });
+
+                if (navBadgeCount) {
+                    if (records.length > 0) {
+                        navBadgeCount.textContent = records.length;
+                        navBadgeCount.classList.remove('hidden');
+                    } else {
+                        navBadgeCount.classList.add('hidden');
+                    }
+                }
+            }
+
+            function renderHistory() {
+                if (!historyList || !emptyHistory) return;
+                const query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+                if (clearSearchBtn) clearSearchBtn.classList.toggle('hidden', query.length === 0);
+
+                const filtered = records.filter((r) => {
+                    if (!query) return true;
+                    return (
+                        (r.cliente || '').toLowerCase().includes(query) ||
+                        (r.sr || '').toLowerCase().includes(query) ||
+                        (r.fecha || '').toLowerCase().includes(query) ||
+                        (r.origen || '').toLowerCase().includes(query) ||
+                        (r.destino || '').toLowerCase().includes(query)
+                    );
+                });
+
+                historyList.innerHTML = '';
+                if (filtered.length === 0) {
+                    emptyHistory.classList.remove('hidden');
+                    return;
+                }
+                emptyHistory.classList.add('hidden');
+
+                filtered.forEach((r) => {
+                    const card = document.createElement('div');
+                    card.className = 'bg-white rounded-2xl shadow-sm border border-slate-200 p-3.5 space-y-2.5';
+
+                    const hasFuel = (parseFloat(r.monto) > 0 || parseFloat(r.litros) > 0);
+                    const fuelBadge = hasFuel ? `
+                        <div class="inline-flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                            <span>&#9981;</span>
+                            <span>${r.monto !== '' ? '$' + parseFloat(r.monto).toFixed(2) : ''}${r.monto !== '' && r.litros !== '' ? ' · ' : ''}${r.litros !== '' ? parseFloat(r.litros).toFixed(2) + ' L' : ''}</span>
+                        </div>
+                    ` : '';
+
+                    card.innerHTML = `
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-xs font-extrabold text-slate-900 bg-slate-100 px-2 py-0.5 rounded-md">${escapeHtml(r.fecha)}</span>
+                                    ${r.sr ? `<span class="text-[11px] font-bold text-brand-700 bg-brand-50 px-2 py-0.5 rounded-md">${escapeHtml(r.sr)}</span>` : ''}
+                                </div>
+                                ${r.cliente ? `<p class="text-sm font-extrabold text-slate-800 mt-1">${escapeHtml(r.cliente)}</p>` : ''}
+                            </div>
+                            <div class="text-right shrink-0">
+                                <span class="text-base font-extrabold text-brand-600">+${escapeHtml(r.kmRecorridos)} km</span>
+                                <p class="text-[10px] font-semibold text-slate-500">${escapeHtml(r.kmInicial)} &rarr; ${escapeHtml(r.kmFinal)}</p>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 rounded-xl p-2.5 space-y-1.5 text-xs">
+                            <div class="flex items-start gap-2">
+                                <span class="w-2 h-2 rounded-full bg-brand-500 mt-1 shrink-0"></span>
+                                <p class="text-slate-700 font-medium leading-snug"><strong class="text-slate-900">Origen:</strong> ${escapeHtml(r.origen)}</p>
+                            </div>
+                            <div class="flex items-start gap-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-500 mt-1 shrink-0"></span>
+                                <p class="text-slate-700 font-medium leading-snug"><strong class="text-slate-900">Destino:</strong> ${escapeHtml(r.destino)}</p>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            <div>${fuelBadge}</div>
+                            <div class="flex items-center gap-1.5">
+                                <button type="button" data-action="edit" data-id="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+                                    Editar
+                                </button>
+                                <button type="button" data-action="delete" data-id="${escapeHtml(r.id)}" class="px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-600 text-xs font-bold transition">
+                                    Eliminar
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                    historyList.appendChild(card);
+                });
+            }
+
+            // Delegación de eventos para Editar y Eliminar en tarjetas
+            if (historyList) {
+                historyList.addEventListener('click', (e) => {
+                    const btn = e.target.closest('button[data-action]');
+                    if (!btn) return;
+                    const id = btn.getAttribute('data-id');
+                    const action = btn.getAttribute('data-action');
+                    if (action === 'edit') {
+                        editRecord(id);
+                    } else if (action === 'delete') {
+                        askDeleteRecord(id);
+                    }
+                });
+            }
+
+            // ============================================================
+            // FORMULARIO: GUARDAR, EDITAR, LIMPIAR
+            // ============================================================
+            function getClienteValue() {
+                if (!inputCliente) return '';
+                const selected = inputCliente.value;
+                if (selected === 'OTRO..') {
+                    return inputClienteOtro ? inputClienteOtro.value.trim() : '';
+                }
+                return selected.trim();
+            }
+
+            function handleClienteChange() {
+                if (!inputCliente) return;
+                const val = inputCliente.value;
+                if (clienteOtroWrapper) {
+                    if (val === 'OTRO..') {
+                        clienteOtroWrapper.classList.remove('hidden');
+                        if (inputClienteOtro) inputClienteOtro.focus();
+                    } else {
+                        clienteOtroWrapper.classList.add('hidden');
+                        if (inputClienteOtro) inputClienteOtro.value = '';
+                    }
+                }
+                if (val === 'CARGA DE GASOLINA' && fuelSection && fuelChevron) {
+                    fuelSection.classList.remove('hidden');
+                    fuelChevron.classList.add('rotate-180');
+                }
+            }
+
+            function resetForm() {
+                if (form) form.reset();
+                editingId = null;
+                currentCoords = { origen: null, destino: null };
+                if (origenCoordsBadge) origenCoordsBadge.classList.add('hidden');
+                if (destinoCoordsBadge) destinoCoordsBadge.classList.add('hidden');
+                if (distanceCalcHint) distanceCalcHint.classList.add('hidden');
+                if (fuelMetrics) fuelMetrics.classList.add('hidden');
+                if (editBanner) editBanner.classList.add('hidden');
+                if (clienteOtroWrapper) clienteOtroWrapper.classList.add('hidden');
+                if (inputClienteOtro) inputClienteOtro.value = '';
+                if (btnSubmitText) btnSubmitText.textContent = 'Guardar movimiento';
+                if (inputFecha) inputFecha.value = getTodayISO();
+                autofillFromPreviousRecord();
+            }
+
+            function editRecord(id) {
+                const r = records.find((item) => String(item.id) === String(id));
+                if (!r) return;
+
+                editingId = r.id;
+                if (inputFecha) inputFecha.value = r.fecha || getTodayISO();
+                if (inputSR) inputSR.value = r.sr || '';
+
+                if (inputCliente) {
+                    const savedCliente = r.cliente || '';
+                    const presetOptions = Array.from(inputCliente.options)
+                        .map((o) => o.value)
+                        .filter((v) => v && v !== 'OTRO..');
+
+                    if (!savedCliente) {
+                        inputCliente.value = '';
+                        if (clienteOtroWrapper) clienteOtroWrapper.classList.add('hidden');
+                        if (inputClienteOtro) inputClienteOtro.value = '';
+                    } else if (presetOptions.includes(savedCliente)) {
+                        inputCliente.value = savedCliente;
+                        if (clienteOtroWrapper) clienteOtroWrapper.classList.add('hidden');
+                        if (inputClienteOtro) inputClienteOtro.value = '';
+                    } else {
+                        inputCliente.value = 'OTRO..';
+                        if (clienteOtroWrapper) clienteOtroWrapper.classList.remove('hidden');
+                        if (inputClienteOtro) inputClienteOtro.value = savedCliente;
+                    }
+                }
+
+                if (inputOrigen) inputOrigen.value = r.origen || '';
+                if (inputDestino) inputDestino.value = r.destino || '';
+                if (inputKmInicial) inputKmInicial.value = r.kmInicial ?? '';
+                if (inputKmRecorridos) inputKmRecorridos.value = r.kmRecorridos ?? '';
+                if (inputKmFinal) inputKmFinal.value = r.kmFinal ?? '';
+                if (inputMonto) inputMonto.value = r.monto !== '' && r.monto !== undefined ? r.monto : '';
+                if (inputLitros) inputLitros.value = r.litros !== '' && r.litros !== undefined ? r.litros : '';
+
+                currentCoords = {
+                    origen: r.origenCoords || null,
+                    destino: r.destinoCoords || null
+                };
+                if (origenCoordsBadge) origenCoordsBadge.classList.toggle('hidden', !currentCoords.origen);
+                if (destinoCoordsBadge) destinoCoordsBadge.classList.toggle('hidden', !currentCoords.destino);
+
+                if ((r.monto || r.litros) && fuelSection && fuelChevron) {
+                    fuelSection.classList.remove('hidden');
+                    fuelChevron.classList.add('rotate-180');
+                }
+                updateFuelMetrics();
+
+                if (editBanner) editBanner.classList.remove('hidden');
+                if (btnSubmitText) btnSubmitText.textContent = 'Actualizar movimiento';
+                switchTab('registrar');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            }
+
+            function askDeleteRecord(id) {
+                deletingId = id;
+                if (deleteModal) deleteModal.classList.remove('hidden');
+            }
+
+            if (form) {
+                form.addEventListener('submit', (e) => {
+                    e.preventDefault();
+
+                    const kmIni = parseFloat(inputKmInicial.value) || 0;
+                    let kmFin = parseFloat(inputKmFinal.value);
+                    let kmRec = parseFloat(inputKmRecorridos.value);
+
+                    if (isNaN(kmFin) && !isNaN(kmRec)) {
+                        kmFin = kmIni + kmRec;
+                    } else if (isNaN(kmRec) && !isNaN(kmFin)) {
+                        kmRec = Math.max(0, kmFin - kmIni);
+                    } else if (isNaN(kmFin) && isNaN(kmRec)) {
+                        kmFin = kmIni;
+                        kmRec = 0;
+                    }
+
+                    if (kmFin < kmIni) {
+                        showToast('El Km final no puede ser menor al inicial');
+                        return;
+                    }
+
+                    const recordData = {
+                        id: editingId || String(Date.now()),
+                        fecha: inputFecha.value,
+                        origen: inputOrigen.value.trim(),
+                        destino: inputDestino.value.trim(),
+                        origenCoords: currentCoords.origen,
+                        destinoCoords: currentCoords.destino,
+                        kmInicial: Math.round(kmIni * 10) / 10,
+                        kmFinal: Math.round(kmFin * 10) / 10,
+                        kmRecorridos: Math.round(kmRec * 10) / 10,
+                        sr: inputSR.value.trim(),
+                        cliente: getClienteValue(),
+                        monto: inputMonto.value !== '' ? parseFloat(inputMonto.value) : '',
+                        litros: inputLitros.value !== '' ? parseFloat(inputLitros.value) : ''
+                    };
+
+                    if (editingId) {
+                        const idx = records.findIndex((r) => String(r.id) === String(editingId));
+                        if (idx !== -1) records[idx] = recordData;
+                        showToast('Movimiento actualizado');
+                    } else {
+                        records.unshift(recordData);
+                        showToast('Movimiento guardado');
+                    }
+
+                    saveRecords();
+                    updateDashboard();
+                    renderHistory();
+                    resetForm();
+                });
+            }
+
+            // ============================================================
+            // EXPORTACIÓN A EXCEL (.xlsx)
+            // ============================================================
+            function exportToExcel() {
+                if (records.length === 0) {
+                    showToast('No hay registros para exportar');
+                    return;
+                }
+                if (typeof XLSX === 'undefined') {
+                    showToast('No se cargó la librería de Excel. Revisa tu conexión.');
+                    return;
+                }
+
+                try {
+                    const exportRows = records.map((r) => ({
+                        'Fecha': r.fecha || '',
+                        'Origen': r.origen || '',
+                        'Km Inicial': r.kmInicial,
+                        'Destino': r.destino || '',
+                        'Km Final': r.kmFinal,
+                        'Km Recorridos': r.kmRecorridos,
+                        'SR': r.sr || '',
+                        'Cliente / Motivo': r.cliente || '',
+                        'Monto Gasolina': r.monto !== '' && r.monto !== undefined ? Number(r.monto) : '',
+                        'Litros': r.litros !== '' && r.litros !== undefined ? Number(r.litros) : ''
+                    }));
+
+                    const worksheet = XLSX.utils.json_to_sheet(exportRows);
+                    worksheet['!cols'] = [
+                        { wch: 12 },
+                        { wch: 28 },
+                        { wch: 12 },
+                        { wch: 28 },
+                        { wch: 12 },
+                        { wch: 14 },
+                        { wch: 14 },
+                        { wch: 22 },
+                        { wch: 16 },
+                        { wch: 10 }
+                    ];
+
+                    const workbook = XLSX.utils.book_new();
+                    XLSX.utils.book_append_sheet(workbook, worksheet, 'Bitácora');
+                    XLSX.writeFile(workbook, `Bitacora_Vehicular_${getTodayISO()}.xlsx`);
+                    showToast('Excel descargado correctamente');
+                } catch (err) {
+                    console.error(err);
+                    showToast('Error al generar archivo Excel');
+                }
+            }
+
+            // ============================================================
+            // RESPALDO Y RESTAURACIÓN JSON
+            // ============================================================
+            if (btnExportJson) {
+                btnExportJson.addEventListener('click', () => {
+                    if (records.length === 0) {
+                        showToast('No hay registros para respaldar');
+                        return;
+                    }
+                    try {
+                        const payload = {
+                            version: 1,
+                            app: 'Bitácora de Movimientos Vehicular',
+                            exportDate: new Date().toISOString(),
+                            totalRecords: records.length,
+                            records: records
+                        };
+                        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+                        const url = URL.createObjectURL(blob);
+                        const a = document.createElement('a');
+                        a.href = url;
+                        a.download = `respaldo_bitacora_${getTodayISO()}.json`;
+                        document.body.appendChild(a);
+                        a.click();
+                        document.body.removeChild(a);
+                        URL.revokeObjectURL(url);
+                        showToast('Respaldo JSON descargado');
+                    } catch (err) {
+                        console.error(err);
+                        showToast('Error al crear respaldo JSON');
+                    }
+                });
+            }
+
+            if (btnImportJson && inputImportJson) {
+                btnImportJson.addEventListener('click', () => {
+                    inputImportJson.value = '';
+                    inputImportJson.click();
+                });
+
+                inputImportJson.addEventListener('change', (e) => {
+                    const file = e.target.files && e.target.files[0];
+                    if (!file) return;
+
+                    const reader = new FileReader();
+                    reader.onload = (event) => {
+                        try {
+                            const parsed = JSON.parse(event.target.result);
+                            const importedArray = Array.isArray(parsed)
+                                ? parsed
+                                : (parsed && Array.isArray(parsed.records) ? parsed.records : null);
+
+                            if (!importedArray || importedArray.length === 0) {
+                                showToast('El JSON no contiene registros válidos');
+                                return;
+                            }
+
+                            const isValid = importedArray.every((item) =>
+                                item && typeof item === 'object' && item.fecha && item.origen !== undefined && item.destino !== undefined
+                            );
+                            if (!isValid) {
+                                showToast('Formato de respaldo no válido');
+                                return;
+                            }
+
+                            pendingImportRecords = importedArray;
+                            if (importModalDesc) {
+                                importModalDesc.textContent = `Se encontraron ${importedArray.length} registros válidos. ¿Deseas combinarlos (omitiendo duplicados) o reemplazar tu historial actual?`;
+                            }
+                            if (importModal) importModal.classList.remove('hidden');
+                        } catch (err) {
+                            console.error(err);
+                            showToast('Error al leer el archivo JSON');
+                        }
+                    };
+                    reader.readAsText(file);
+                });
+            }
+
+            function closeImportModal() {
+                pendingImportRecords = null;
+                if (importModal) importModal.classList.add('hidden');
+            }
+
+            if (btnImportCancel) btnImportCancel.addEventListener('click', closeImportModal);
+
+            if (btnImportReplace) {
+                btnImportReplace.addEventListener('click', () => {
+                    if (!pendingImportRecords) return;
+                    records = pendingImportRecords.map((r) => ({ ...r }));
+                    saveRecords();
+                    updateDashboard();
+                    renderHistory();
+                    resetForm();
+                    const count = records.length;
+                    closeImportModal();
+                    showToast(`Historial reemplazado (${count} registros)`);
+                });
+            }
+
+            if (btnImportMerge) {
+                btnImportMerge.addEventListener('click', () => {
+                    if (!pendingImportRecords) return;
+                    const existingIds = new Set(records.map((r) => String(r.id)));
+                    const existingKeys = new Set(
+                        records
+                            .filter((r) => r.sr && String(r.sr).trim() !== '')
+                            .map((r) => `${r.fecha}|${String(r.sr).trim().toLowerCase()}`)
+                    );
+
+                    let addedCount = 0;
+                    pendingImportRecords.forEach((item) => {
+                        const idStr = item.id ? String(item.id) : '';
+                        const fechaSrKey = (item.sr && String(item.sr).trim() !== '')
+                            ? `${item.fecha}|${String(item.sr).trim().toLowerCase()}`
+                            : null;
+
+                        const isDuplicate = (idStr && existingIds.has(idStr)) || (fechaSrKey && existingKeys.has(fechaSrKey));
+                        if (!isDuplicate) {
+                            records.push({
+                                ...item,
+                                id: item.id || `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`
+                            });
+                            if (idStr) existingIds.add(idStr);
+                            if (fechaSrKey) existingKeys.add(fechaSrKey);
+                            addedCount++;
+                        }
+                    });
+
+                    records.sort((a, b) => (b.fecha || '').localeCompare(a.fecha || ''));
+                    saveRecords();
+                    updateDashboard();
+                    renderHistory();
+                    resetForm();
+                    closeImportModal();
+                    showToast(`Se agregaron ${addedCount} registros nuevos`);
+                });
+            }
+
+            // ============================================================
+            // NAVEGACIÓN POR PESTAÑAS
+            // ============================================================
+            function switchTab(tab) {
+                if (!viewForm || !viewHistory || !tabRegistrar || !tabHistorial) return;
+                if (tab === 'registrar') {
+                    viewForm.classList.remove('hidden');
+                    viewHistory.classList.add('hidden');
+                    tabRegistrar.className = 'flex flex-col items-center justify-center py-2.5 text-brand-600 font-bold transition';
+                    tabHistorial.className = 'flex flex-col items-center justify-center py-2.5 text-slate-500 hover:text-slate-800 font-semibold transition relative';
+                } else {
+                    viewForm.classList.add('hidden');
+                    viewHistory.classList.remove('hidden');
+                    tabHistorial.className = 'flex flex-col items-center justify-center py-2.5 text-brand-600 font-bold transition relative';
+                    tabRegistrar.className = 'flex flex-col items-center justify-center py-2.5 text-slate-500 hover:text-slate-800 font-semibold transition';
+                    renderHistory();
+                }
+            }
+
+            if (tabRegistrar) tabRegistrar.addEventListener('click', () => switchTab('registrar'));
+            if (tabHistorial) tabHistorial.addEventListener('click', () => switchTab('historial'));
+
+            // ============================================================
+            // EVENTOS DE INTERFAZ
+            // ============================================================
+            if (btnGpsOrigen) btnGpsOrigen.addEventListener('click', () => fetchGPS('origen'));
+            if (btnGpsDestino) btnGpsDestino.addEventListener('click', () => fetchGPS('destino'));
+            if (btnHeaderExcel) btnHeaderExcel.addEventListener('click', exportToExcel);
+            if (btnExportExcel) btnExportExcel.addEventListener('click', exportToExcel);
+
+            if (inputKmInicial) {
+                inputKmInicial.addEventListener('input', () => {
+                    if (inputKmRecorridos && inputKmRecorridos.value !== '') {
+                        updateKmFinalFromRecorridos();
+                    } else {
+                        updateRecorridosFromKmFinal();
+                    }
+                });
+            }
+            if (inputKmRecorridos) {
+                inputKmRecorridos.addEventListener('input', () => {
+                    if (distanceCalcHint) distanceCalcHint.classList.add('hidden');
+                    updateKmFinalFromRecorridos();
+                    updateFuelMetrics();
+                });
+            }
+            if (inputKmFinal) inputKmFinal.addEventListener('input', updateRecorridosFromKmFinal);
+            if (inputMonto) inputMonto.addEventListener('input', updateFuelMetrics);
+            if (inputLitros) inputLitros.addEventListener('input', updateFuelMetrics);
+
+            if (toggleFuelBtn && fuelSection && fuelChevron) {
+                toggleFuelBtn.addEventListener('click', () => {
+                    fuelSection.classList.toggle('hidden');
+                    fuelChevron.classList.toggle('rotate-180');
+                });
+            }
+
+            if (inputCliente) inputCliente.addEventListener('change', handleClienteChange);
+            if (btnCancelEdit) {
+                btnCancelEdit.addEventListener('click', () => {
+                    resetForm();
+                    showToast('Edición cancelada');
+                });
+            }
+            if (btnCancelDelete) {
+                btnCancelDelete.addEventListener('click', () => {
+                    deletingId = null;
+                    if (deleteModal) deleteModal.classList.add('hidden');
+                });
+            }
+            if (btnConfirmDelete) {
+                btnConfirmDelete.addEventListener('click', () => {
+                    if (deletingId !== null) {
+                        records = records.filter((r) => String(r.id) !== String(deletingId));
+                        saveRecords();
+                        updateDashboard();
+                        renderHistory();
+                        showToast('Registro eliminado');
+                    }
+                    deletingId = null;
+                    if (deleteModal) deleteModal.classList.add('hidden');
+                });
+            }
+            if (searchInput) searchInput.addEventListener('input', renderHistory);
+            if (clearSearchBtn) {
+                clearSearchBtn.addEventListener('click', () => {
+                    if (searchInput) searchInput.value = '';
+                    renderHistory();
+                });
+            }
+
+            // ============================================================
+            // INICIALIZACIÓN
+            // ============================================================
+            loadRecords();
+            if (inputFecha) inputFecha.value = getTodayISO();
+            autofillFromPreviousRecord();
+            updateDashboard();
+            renderHistory();
+        });
+    </script>
+</body>
+</html>
