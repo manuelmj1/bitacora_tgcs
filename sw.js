@@ -1,4 +1,4 @@
-const CACHE_NAME = "bitacora-ssr-v1.0.6";
+const CACHE_NAME = "bitacora-ssr-v1.0.7";
 const LOCAL_ASSETS = [
   "./",
   "./index.html",
