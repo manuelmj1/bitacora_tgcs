@@ -1,4 +1,4 @@
-const CACHE_NAME = "bitacora-ssr-v1";
+const CACHE_NAME = "bitacora-ssr-v1.0.2";
 const ASSETS = ["./", "./index.html", "./manifest.json"];
 
 self.addEventListener("install", (event) => {
