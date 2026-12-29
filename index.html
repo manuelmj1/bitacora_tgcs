@@ -1,0 +1,2781 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <meta name="theme-color" content="#0f172a">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bitácora de Movimientos Vehicular</title>
+  <!-- SheetJS (xlsx) para exportar a Excel real -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-soft: #eff6ff;
+      --success: #059669;
+      --success-dark: #047857;
+      --success-soft: #ecfdf5;
+      --warning: #d97706;
+      --warning-soft: #fef3c7;
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --dark: #0f172a;
+      --radius: 14px;
+      --radius-sm: 10px;
+      --shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.22);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      max-width: 100vw;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+    }
+
+    /* Encabezado fijo superior */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--dark);
+      color: #fff;
+      padding: 12px 16px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    }
+
+    .header-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+      line-height: 1.15;
+    }
+
+    .brand p {
+      margin: 0;
+      font-size: 11px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+
+    .btn-header-excel {
+      background: var(--success);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+    }
+
+    .btn-header-excel:active { transform: scale(0.96); }
+
+    /* Contenedor principal */
+    .main-container {
+      max-width: 560px;
+      margin: 0 auto;
+      padding: 14px 14px 96px;
+    }
+
+    .tab-view { display: none; }
+    .tab-view.active { display: block; }
+
+    /* Tarjetas y formularios */
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border-light);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0 0 12px;
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--text);
+    }
+
+    .field {
+      margin-bottom: 13px;
+    }
+
+    .field:last-child {
+      margin-bottom: 0;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 5px;
+      gap: 6px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    .field-header label { margin-bottom: 0; }
+
+    input[type="text"],
+    input[type="date"],
+    input[type="time"],
+    input[type="number"],
+    select {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 2px solid var(--border);
+      border-radius: var(--radius-sm);
+      background: var(--surface-alt);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .grid-2 > * {
+      min-width: 0;
+    }
+
+    .input-actions-row {
+      display: flex;
+      gap: 6px;
+      align-items: stretch;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    .input-actions-row input,
+    .input-actions-row select {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    input[type="time"],
+    input[type="date"] {
+      min-width: 0;
+      max-width: 100%;
+      padding-left: 8px;
+      padding-right: 8px;
+      font-size: 14px;
+    }
+
+    @media (max-width: 420px) {
+      .time-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .time-grid .input-actions-row .btn-places {
+        padding: 0 12px;
+      }
+    }
+
+    /* Botones */
+    .btn {
+      border: none;
+      border-radius: var(--radius-sm);
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s, opacity 0.15s, background-color 0.15s;
+      min-height: 42px;
+      padding: 0 12px;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-success:hover { background: var(--success-dark); }
+
+    .btn-dark { background: var(--dark); color: #fff; }
+    .btn-soft { background: var(--primary-soft); color: var(--primary); border: 1.5px solid #bfdbfe; }
+    .btn-neutral { background: #e2e8f0; color: #1e293b; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+    .btn-danger-solid { background: var(--danger); color: #fff; }
+
+    .btn-gps {
+      background: var(--primary);
+      color: #fff;
+      padding: 0 11px;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .btn-gps-dest { background: var(--success); }
+
+    .btn-places {
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 0 8px;
+      font-size: 12px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .btn-submit {
+      width: 100%;
+      min-height: 52px;
+      font-size: 16px;
+      border-radius: 14px;
+      box-shadow: 0 6px 16px rgba(29, 78, 216, 0.25);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.2px;
+    }
+
+    .badge-gps { background: var(--success-soft); color: var(--success-dark); border: 1px solid #a7f3d0; }
+    .badge-info { background: var(--primary-soft); color: var(--primary); border: 1px solid #bfdbfe; }
+    .badge-fuel { background: var(--success-soft); color: var(--success-dark); border: 1px solid #6ee7b7; font-size: 11px; padding: 4px 9px; }
+
+    /* Banner edición */
+    .edit-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--warning-soft);
+      border: 2px solid #f59e0b;
+      color: #78350f;
+      padding: 10px 12px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .edit-banner.show { display: flex; }
+
+    /* Caja de odómetro */
+    .odo-box {
+      background: var(--surface-alt);
+      border: 2px solid var(--border-light);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 13px;
+    }
+
+    .odo-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+
+    .odo-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #334155;
+      text-transform: uppercase;
+    }
+
+    .btn-recalc {
+      background: #e2e8f0;
+      color: #0f172a;
+      border: none;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .km-rec-input {
+      background: var(--primary-soft) !important;
+      border-color: #93c5fd !important;
+      color: var(--primary-dark) !important;
+      font-weight: 800 !important;
+    }
+
+    /* Acordeón de combustible */
+    .accordion {
+      border: 2px solid var(--border-light);
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .accordion-btn {
+      width: 100%;
+      background: var(--surface-alt);
+      border: none;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: #1e293b;
+      cursor: pointer;
+    }
+
+    .accordion-body {
+      display: none;
+      padding: 12px 14px;
+      background: #fff;
+      border-top: 1px solid var(--border-light);
+    }
+
+    .accordion-body.show { display: block; }
+
+    .fuel-metrics {
+      margin-top: 10px;
+      background: var(--success-soft);
+      border: 1px solid #a7f3d0;
+      color: #065f46;
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* KPIs */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kpi-card {
+      background: #fff;
+      border: 1.5px solid var(--border-light);
+      border-radius: 14px;
+      padding: 11px 10px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      letter-spacing: 0.3px;
+    }
+
+    .kpi-value {
+      font-size: 18px;
+      font-weight: 800;
+      margin-top: 2px;
+      color: var(--text);
+    }
+
+    .kpi-km { color: var(--primary); }
+    .kpi-money { color: var(--success); }
+    .kpi-liters { color: var(--warning); }
+
+    /* Buscador */
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #fff;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      padding: 0 10px;
+      margin-bottom: 12px;
+    }
+
+    .search-box input {
+      border: none;
+      background: transparent;
+      min-height: 42px;
+      padding: 8px 4px;
+      font-size: 14px;
+    }
+
+    .search-clear {
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: #64748b;
+      cursor: pointer;
+      padding: 4px;
+      display: none;
+    }
+
+    .search-clear.show { display: inline-block; }
+
+    /* Tarjetas de historial y lugares */
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item-card {
+      background: #fff;
+      border: 1.5px solid var(--border-light);
+      border-radius: 16px;
+      padding: 13px;
+      box-shadow: var(--shadow);
+    }
+
+    .item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .item-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      align-items: center;
+    }
+
+    .chip-date {
+      background: #e2e8f0;
+      color: #0f172a;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+
+    .chip-time {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid var(--border-light);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+
+    .chip-sr {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 6px;
+    }
+
+    .item-client {
+      margin: 5px 0 0;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .item-km {
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .item-km-big {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    .item-km-sub {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .route-box {
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12.5px;
+      margin-bottom: 9px;
+      line-height: 1.4;
+    }
+
+    .route-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      margin-bottom: 4px;
+    }
+
+    .route-line:last-child { margin-bottom: 0; }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-top: 5px;
+      flex-shrink: 0;
+    }
+
+    .dot-orig { background: var(--primary); }
+    .dot-dest { background: var(--success); }
+
+    .item-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-sm {
+      min-height: 34px;
+      padding: 0 11px;
+      font-size: 12px;
+      border-radius: 9px;
+    }
+
+    .empty-state {
+      display: none;
+      text-align: center;
+      background: #fff;
+      border: 2px dashed var(--border);
+      border-radius: 16px;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .empty-state.show { display: block; }
+
+    /* Footer */
+    .app-footer {
+      text-align: center;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1.5px solid var(--border-light);
+      color: var(--text-muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .app-footer strong { color: var(--text); }
+
+    /* Barra de navegación inferior fija (3 pestañas) */
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 35;
+      background: #fff;
+      border-top: 1.5px solid var(--border-light);
+      box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .bottom-nav-inner {
+      max-width: 560px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .nav-btn {
+      background: none;
+      border: none;
+      padding: 9px 4px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      color: #64748b;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .nav-btn.active {
+      color: var(--primary);
+      font-weight: 800;
+    }
+
+    .nav-badge {
+      position: absolute;
+      top: 4px;
+      right: calc(50% - 22px);
+      background: var(--primary);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 999px;
+      display: none;
+    }
+
+    .nav-badge.show { display: inline-block; }
+
+    /* Modales */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-backdrop.show { display: flex; }
+
+    .modal-box {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      max-height: 85vh;
+      overflow-y: auto;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .modal-close {
+      background: #e2e8f0;
+      border: none;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      font-size: 18px;
+      font-weight: 800;
+      color: #334155;
+      cursor: pointer;
+    }
+
+    .place-option {
+      width: 100%;
+      text-align: left;
+      background: var(--surface-alt);
+      border: 1.5px solid var(--border-light);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .place-option:active { transform: scale(0.98); border-color: var(--primary); }
+
+    .place-option-name {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .place-option-coords {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .place-dist-pill {
+      background: var(--primary-soft);
+      color: var(--primary);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 80;
+      background: var(--dark);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 999px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      max-width: 90vw;
+      text-align: center;
+      display: none;
+    }
+
+    .toast.show { display: block; }
+
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <!-- ENCABEZADO -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/><path d="M19 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0Z"/>
+            <path d="M13 16V6a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1m8-1a1 1 0 0 1-1 1H9m4-1V8a1 1 0 0 1 1-1h2.6a1 1 0 0 1 .7.3l3.4 3.4a1 1 0 0 1 .3.7V16a1 1 0 0 1-1 1h-1"/>
+          </svg>
+        </div>
+        <div>
+          <h1>Bitácora Vehicular</h1>
+          <p>Control de movimientos y GPS</p>
+        </div>
+      </div>
+      <button type="button" id="btnHeaderExcel" class="btn-header-excel">
+        Excel
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="main-container">
+
+    <!-- ===================================================== -->
+    <!-- PESTAÑA 1: REGISTRAR                                  -->
+    <!-- ===================================================== -->
+    <section id="viewRegistrar" class="tab-view active">
+
+      <div id="editBanner" class="edit-banner">
+        <span>Editando movimiento existente</span>
+        <button type="button" id="btnCancelEdit" class="btn btn-neutral btn-sm">Cancelar</button>
+      </div>
+
+      <form id="tripForm" class="card">
+        <div class="grid-2 field">
+          <div>
+            <label for="inputFecha">Fecha *</label>
+            <input type="date" id="inputFecha" required />
+          </div>
+          <div>
+            <label for="inputSR">SR</label>
+            <input type="text" id="inputSR" placeholder="Ej. SR-1234" />
+          </div>
+        </div>
+
+        <div class="grid-2 time-grid field">
+          <div>
+            <label for="inputHoraInicio">Hora inicio</label>
+            <div class="input-actions-row">
+              <input type="time" id="inputHoraInicio" />
+              <button type="button" id="btnNowInicio" class="btn btn-places" title="Usar hora actual">Ahora</button>
+            </div>
+          </div>
+          <div>
+            <label for="inputHoraFin">Hora fin</label>
+            <div class="input-actions-row">
+              <input type="time" id="inputHoraFin" />
+              <button type="button" id="btnNowFin" class="btn btn-places" title="Usar hora actual">Ahora</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="inputCliente">CLIENTE / MOTIVO</label>
+          <select id="inputCliente">
+            <option value="">Seleccionar...</option>
+            <option value="WALMART">WALMART</option>
+            <option value="LIVERPOOL">LIVERPOOL</option>
+            <option value="SORIANA">SORIANA</option>
+            <option value="CHEDRAUI">CHEDRAUI</option>
+            <option value="COSTCO">COSTCO</option>
+            <option value="HOME DEPOT">HOME DEPOT</option>
+            <option value="FEDEX">FEDEX</option>
+            <option value="CARGA DE GASOLINA">CARGA DE GASOLINA</option>
+            <option value="OTRO..">OTRO..</option>
+          </select>
+          <div id="clienteOtroWrap" class="hidden" style="margin-top:8px;">
+            <input type="text" id="inputClienteOtro" placeholder="Escribir cliente o motivo..." />
+          </div>
+        </div>
+
+        <!-- ORIGEN -->
+        <div class="field">
+          <div class="field-header">
+            <label for="inputOrigen">Origen *</label>
+            <span id="origenGpsBadge" class="badge badge-gps hidden">GPS fijado</span>
+          </div>
+          <div class="input-actions-row">
+            <input type="text" id="inputOrigen" required placeholder="Punto de salida (manual o GPS)" />
+            <button type="button" id="btnGpsOrigen" class="btn btn-gps" title="Obtener ubicación actual">GPS</button>
+            <button type="button" id="btnPlacesOrigen" class="btn btn-places" title="Elegir lugar guardado">Lugares</button>
+          </div>
+        </div>
+
+        <!-- DESTINO -->
+        <div class="field">
+          <div class="field-header">
+            <label for="inputDestino">Destino *</label>
+            <span id="destinoGpsBadge" class="badge badge-gps hidden">GPS fijado</span>
+          </div>
+          <div class="input-actions-row">
+            <input type="text" id="inputDestino" required placeholder="Punto de llegada (manual o GPS)" />
+            <button type="button" id="btnGpsDestino" class="btn btn-gps btn-gps-dest" title="Obtener ubicación actual">GPS</button>
+            <button type="button" id="btnPlacesDestino" class="btn btn-places" title="Elegir lugar guardado">Lugares</button>
+          </div>
+        </div>
+
+        <!-- ODÓMETRO Y CÁLCULO GPS -->
+        <div class="odo-box">
+          <div class="odo-top">
+            <span class="odo-title">Kilometraje y Distancia</span>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <span id="calcMethodBadge" class="badge badge-info hidden"></span>
+              <button type="button" id="btnRecalcGps" class="btn-recalc hidden">Recalcular GPS</button>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-bottom:8px;">
+            <div>
+              <label for="inputKmInicial">Km inicial *</label>
+              <input type="number" step="0.1" id="inputKmInicial" required placeholder="0" />
+            </div>
+            <div>
+              <label for="inputFactorHaversine">Factor Haversine</label>
+              <input type="number" step="0.05" min="1" max="3" id="inputFactorHaversine" value="1.2" />
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div>
+              <label for="inputKmRecorridos" style="color:var(--primary);">Km recorridos</label>
+              <input type="number" step="0.1" id="inputKmRecorridos" class="km-rec-input" placeholder="0" />
+            </div>
+            <div>
+              <label for="inputKmFinal">Km final *</label>
+              <input type="number" step="0.1" id="inputKmFinal" required placeholder="0" />
+            </div>
+          </div>
+        </div>
+
+        <!-- COMBUSTIBLE -->
+        <div class="accordion">
+          <button type="button" id="toggleFuelBtn" class="accordion-btn">
+            <span>Carga de Combustible (Opcional)</span>
+            <span id="fuelArrow">&#9660;</span>
+          </button>
+          <div id="fuelBody" class="accordion-body">
+            <div class="grid-2">
+              <div>
+                <label for="inputMonto">Monto ($)</label>
+                <input type="number" step="0.01" id="inputMonto" placeholder="0.00" />
+              </div>
+              <div>
+                <label for="inputLitros">Litros</label>
+                <input type="number" step="0.01" id="inputLitros" placeholder="0.00" />
+              </div>
+            </div>
+            <div id="fuelMetrics" class="fuel-metrics hidden">
+              <span id="metricPrecioLitro">Precio/L: --</span>
+              <span id="metricRendimiento">Rend.: --</span>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" id="btnSubmitTrip" class="btn btn-primary btn-submit">
+          Guardar Movimiento
+        </button>
+      </form>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- PESTAÑA 2: HISTORIAL                                  -->
+    <!-- ===================================================== -->
+    <section id="viewHistorial" class="tab-view">
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Km</div>
+          <div id="kpiKm" class="kpi-value kpi-km">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Gastado ($)</div>
+          <div id="kpiMonto" class="kpi-value kpi-money">$0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Litros</div>
+          <div id="kpiLitros" class="kpi-value kpi-liters">0</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Total Viajes</div>
+          <div id="kpiViajes" class="kpi-value">0</div>
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px;">
+        <div class="grid-2" style="margin-bottom:8px;">
+          <button type="button" id="btnExportExcel" class="btn btn-success" style="font-size:12px;">
+            Exportar Excel (.xlsx)
+          </button>
+          <button type="button" id="btnRouteProjection" class="btn btn-primary" style="font-size:12px;">
+            Proyección / Mapa
+          </button>
+        </div>
+        <div class="grid-2">
+          <button type="button" id="btnExportJson" class="btn btn-dark" style="font-size:12px;">
+            Guardar respaldo (.json)
+          </button>
+          <button type="button" id="btnImportJson" class="btn btn-soft" style="font-size:12px;">
+            Restaurar respaldo (.json)
+          </button>
+          <input type="file" id="inputImportJson" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
+
+      <div class="search-box">
+        <span style="color:#64748b; font-weight:800;">&#128269;</span>
+        <input type="text" id="searchHistory" placeholder="Buscar Cliente, SR, Origen, Destino, Fecha..." />
+        <button type="button" id="clearHistorySearch" class="search-clear">&times;</button>
+      </div>
+
+      <div id="historyList" class="list-stack"></div>
+      <div id="emptyHistory" class="empty-state">
+        No hay movimientos para mostrar.<br />Registra tu primer viaje en la pestaña <strong>Registrar</strong>.
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- PESTAÑA 3: LUGARES GUARDADOS                          -->
+    <!-- ===================================================== -->
+    <section id="viewLugares" class="tab-view">
+
+      <div id="editPlaceBanner" class="edit-banner">
+        <span>Editando lugar guardado</span>
+        <button type="button" id="btnCancelPlaceEdit" class="btn btn-neutral btn-sm">Cancelar</button>
+      </div>
+
+      <form id="placeForm" class="card">
+        <h2 class="card-title" id="placeFormTitle">Agregar Lugar Frecuente</h2>
+
+        <div class="field">
+          <label for="inputPlaceName">Nombre / Alias *</label>
+          <input type="text" id="inputPlaceName" required placeholder="Ej. Base, Walmart Centro, CEDIS..." />
+        </div>
+
+        <div class="grid-2 field">
+          <div>
+            <label for="inputPlaceLat">Latitud *</label>
+            <input type="number" step="any" id="inputPlaceLat" required placeholder="Ej. 14.9069" />
+          </div>
+          <div>
+            <label for="inputPlaceLng">Longitud *</label>
+            <input type="number" step="any" id="inputPlaceLng" required placeholder="Ej. -92.2618" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <button type="button" id="btnPlaceGetGps" class="btn btn-soft">
+            Obtener GPS actual
+          </button>
+          <button type="submit" id="btnSavePlace" class="btn btn-primary">
+            Guardar Lugar
+          </button>
+        </div>
+      </form>
+
+      <div class="search-box">
+        <span style="color:#64748b; font-weight:800;">&#128269;</span>
+        <input type="text" id="searchPlaces" placeholder="Buscar lugar guardado..." />
+        <button type="button" id="clearPlacesSearch" class="search-clear">&times;</button>
+      </div>
+
+      <div id="placesList" class="list-stack"></div>
+      <div id="emptyPlaces" class="empty-state">
+        Aún no tienes lugares guardados.<br />Agrega tus sitios frecuentes con sus coordenadas GPS arriba.
+      </div>
+    </section>
+
+    <!-- ===================================================== -->
+    <!-- PESTAÑA 4: USUARIO                                    -->
+    <!-- ===================================================== -->
+    <section id="viewUsuario" class="tab-view">
+      <form id="userForm" class="card">
+        <h2 class="card-title">Datos del Usuario y Vehículo</h2>
+
+        <div class="field">
+          <label for="inputUserNombre">Nombre</label>
+          <input type="text" id="inputUserNombre" placeholder="Nombre completo del conductor" />
+        </div>
+
+        <div class="grid-2 field">
+          <div>
+            <label for="inputUserLocalidad">Localidad</label>
+            <input type="text" id="inputUserLocalidad" placeholder="Ciudad / Municipio" />
+          </div>
+          <div>
+            <label for="inputUserEstado">Estado</label>
+            <input type="text" id="inputUserEstado" placeholder="Ej. Chiapas" />
+          </div>
+        </div>
+
+        <div class="grid-2 field">
+          <div>
+            <label for="inputUserZona">Zona</label>
+            <input type="text" id="inputUserZona" placeholder="Ej. Zona Península" />
+          </div>
+          <div>
+            <label for="inputUserPlacas">Placas</label>
+            <input type="text" id="inputUserPlacas" placeholder="Ej. ABC-123-D" />
+          </div>
+        </div>
+
+        <div class="grid-2 field">
+          <div>
+            <label for="inputUserModelo">Modelo</label>
+            <input type="text" id="inputUserModelo" placeholder="Ej. Hilux 2024" />
+          </div>
+          <div>
+            <label for="inputUserVin">VIN</label>
+            <input type="text" id="inputUserVin" placeholder="Número de serie (17 caracteres)" />
+          </div>
+        </div>
+
+        <button type="submit" id="btnSaveUser" class="btn btn-primary btn-submit">
+          Guardar Datos de Usuario
+        </button>
+      </form>
+    </section>
+
+    <!-- PIE DE PÁGINA DISCRETO -->
+    <footer class="app-footer">
+      <div>Diseñado por: <strong>Manuel Melchor</strong></div>
+      <div>SSR Zona Península</div>
+      <div>V. 1.0.6.1 28/DIC/2026</div>
+    </footer>
+  </main>
+
+  <!-- NAVEGACIÓN INFERIOR (3 PESTAÑAS) -->
+  <nav class="bottom-nav">
+    <div class="bottom-nav-inner">
+      <button type="button" id="navRegistrar" class="nav-btn active">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+        <span>Registrar</span>
+      </button>
+      <button type="button" id="navHistorial" class="nav-btn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/></svg>
+        <span>Historial</span>
+        <span id="badgeRecords" class="nav-badge">0</span>
+      </button>
+      <button type="button" id="navLugares" class="nav-btn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 1 1 18 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Lugares</span>
+        <span id="badgePlaces" class="nav-badge">0</span>
+      </button>
+      <button type="button" id="navUsuario" class="nav-btn">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Usuario</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL: SELECCIÓN TRAS GPS EN VIVO -->
+  <div id="gpsModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="gpsModalTitle">Ubicación GPS detectada</h3>
+        <button type="button" class="modal-close" id="closeGpsModal">&times;</button>
+      </div>
+
+      <div style="background:var(--success-soft); border:1.5px solid #6ee7b7; border-radius:14px; padding:12px; margin-bottom:12px;">
+        <div style="font-size:11px; font-weight:800; color:#065f46; text-transform:uppercase;">Ubicación actual</div>
+        <div id="gpsDetectedAddress" style="font-size:14px; font-weight:800; color:#0f172a; margin:4px 0;">Obteniendo dirección...</div>
+        <div id="gpsDetectedCoords" style="font-size:11px; color:#334155; margin-bottom:10px;"></div>
+        <div class="grid-2">
+          <button type="button" id="btnUseDetectedGps" class="btn btn-success btn-sm">Usar esta ubicación</button>
+          <button type="button" id="btnSaveDetectedPlace" class="btn btn-soft btn-sm">Guardar en Lugares</button>
+        </div>
+      </div>
+
+      <div id="gpsNearbySection">
+        <div style="font-size:12px; font-weight:800; color:#334155; text-transform:uppercase; margin-bottom:8px;">
+          Lugares guardados (más cercanos)
+        </div>
+        <div id="gpsNearbyList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SELECTOR DE LUGARES GUARDADOS -->
+  <div id="placesPickerModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h3 class="modal-title" id="placesPickerTitle">Elegir lugar guardado</h3>
+        <button type="button" class="modal-close" id="closePlacesPicker">&times;</button>
+      </div>
+      <div class="search-box" style="margin-bottom:10px;">
+        <input type="text" id="pickerSearchInput" placeholder="Buscar por nombre..." />
+      </div>
+      <div id="pickerPlacesList"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRMAR ELIMINACIÓN -->
+  <div id="confirmDeleteModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:340px; text-align:center;">
+      <h3 class="modal-title" id="deleteModalTitle">¿Eliminar elemento?</h3>
+      <p id="deleteModalText" style="font-size:13px; color:var(--text-muted); margin:8px 0 16px;">Esta acción no se puede deshacer.</p>
+      <div class="grid-2">
+        <button type="button" id="btnCancelDelete" class="btn btn-neutral">Cancelar</button>
+        <button type="button" id="btnConfirmDelete" class="btn btn-danger-solid">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPORTAR RESPALDO JSON -->
+  <div id="importModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:360px; text-align:center;">
+      <h3 class="modal-title">Restaurar respaldo JSON</h3>
+      <p id="importModalDesc" style="font-size:13px; color:var(--text-muted); margin:8px 0 16px; line-height:1.45;"></p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" id="btnImportMerge" class="btn btn-primary">Combinar (sin duplicados)</button>
+        <button type="button" id="btnImportReplace" class="btn btn-warning">Reemplazar todo</button>
+        <button type="button" id="btnImportCancel" class="btn btn-neutral">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PROYECCIÓN DE RECORRIDO -->
+  <div id="projectionModal" class="modal-backdrop">
+    <div class="modal-box" style="max-width:460px;">
+      <div class="modal-header">
+        <h3 class="modal-title">Proyección del Recorrido</h3>
+        <button type="button" class="modal-close" id="closeProjectionModal">&times;</button>
+      </div>
+
+      <div id="projSummaryGrid" class="kpi-grid" style="grid-template-columns:repeat(3, 1fr); margin-bottom:12px;">
+        <div class="kpi-card" style="padding:9px 6px;">
+          <div class="kpi-label">Km Totales</div>
+          <div id="projKm" class="kpi-value kpi-km" style="font-size:15px;">0</div>
+        </div>
+        <div class="kpi-card" style="padding:9px 6px;">
+          <div class="kpi-label">Tiempo Est.</div>
+          <div id="projTime" class="kpi-value" style="font-size:15px;">0m</div>
+        </div>
+        <div class="kpi-card" style="padding:9px 6px;">
+          <div class="kpi-label">Combustible</div>
+          <div id="projFuel" class="kpi-value kpi-liters" style="font-size:15px;">0 L</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div>
+          <label for="projRendimientoInput">Rendimiento (km/L)</label>
+          <input type="number" step="0.1" min="1" id="projRendimientoInput" value="12" />
+        </div>
+        <div>
+          <label for="projVelocidadInput">Vel. prom. (km/h)</label>
+          <input type="number" step="1" min="10" id="projVelocidadInput" value="45" />
+        </div>
+      </div>
+
+      <div style="border:1.5px solid var(--border-light); border-radius:14px; overflow:hidden; background:#0f172a; margin-bottom:12px;">
+        <canvas id="projectionCanvas" width="900" height="520" style="width:100%; height:auto; display:block;"></canvas>
+      </div>
+
+      <div id="projNote" style="font-size:11.5px; color:var(--text-muted); margin-bottom:12px; line-height:1.4;"></div>
+
+      <div class="grid-2" style="margin-bottom:8px;">
+        <a id="btnOpenGoogleMaps" class="btn btn-success" style="text-decoration:none; font-size:12px;" target="_blank" rel="noopener noreferrer">
+          Abrir en Maps
+        </a>
+        <button type="button" id="btnDownloadProjectionImg" class="btn btn-dark" style="font-size:12px;">
+          Guardar Imagen (.png)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const RECORDS_KEY = 'bitacora_vehicular_registros_v1';
+      const PLACES_KEY = 'bitacora_vehicular_lugares_v1';
+      const USER_KEY = 'bitacora_vehicular_usuario_v1';
+
+      let records = [];
+      let places = [];
+      let userProfile = {
+        nombre: '',
+        localidad: '',
+        estado: '',
+        zona: '',
+        placas: '',
+        modelo: '',
+        vin: ''
+      };
+      let editingRecordId = null;
+      let editingPlaceId = null;
+      let deleteTarget = null;
+      let pendingImport = null;
+      let manualKmEdited = false;
+
+      let currentCoords = { origen: null, destino: null };
+      let gpsModalContext = { targetField: null, lat: null, lng: null, address: '' };
+      let pickerTargetField = null;
+
+      const $ = (id) => document.getElementById(id);
+
+      // ================================================================
+      // UTILIDADES
+      // ================================================================
+      function getTodayISO() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getCurrentTimeHHMM() {
+        const d = new Date();
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = $('toast');
+        if (!t) return;
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+      }
+
+      function escapeHtml(str) {
+        if (str === null || str === undefined) return '';
+        const div = document.createElement('div');
+        div.textContent = String(str);
+        return div.innerHTML;
+      }
+
+      function haversineKm(lat1, lon1, lat2, lon2) {
+        const R = 6371;
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat / 2) ** 2 +
+                  Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                  Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function compareRecordsDesc(a, b) {
+        const da = a.fecha || '';
+        const db = b.fecha || '';
+        if (db !== da) return db.localeCompare(da);
+        const ha = a.horaInicio || a.horaFin || '';
+        const hb = b.horaInicio || b.horaFin || '';
+        if (hb !== ha) return hb.localeCompare(ha);
+        return String(b.id || '').localeCompare(String(a.id || ''));
+      }
+
+      function loadStorage() {
+        try {
+          const r = JSON.parse(localStorage.getItem(RECORDS_KEY) || '[]');
+          records = Array.isArray(r) ? r : [];
+        } catch (_) { records = []; }
+        try {
+          const p = JSON.parse(localStorage.getItem(PLACES_KEY) || '[]');
+          places = Array.isArray(p) ? p : [];
+        } catch (_) { places = []; }
+        try {
+          const u = JSON.parse(localStorage.getItem(USER_KEY) || '{}');
+          if (u && typeof u === 'object') {
+            userProfile = { ...userProfile, ...u };
+          }
+        } catch (_) {}
+      }
+
+      function saveUserProfile() {
+        try {
+          localStorage.setItem(USER_KEY, JSON.stringify(userProfile));
+        } catch (_) {
+          showToast('Error al guardar datos de usuario');
+        }
+      }
+
+      function saveRecords() {
+        try {
+          localStorage.setItem(RECORDS_KEY, JSON.stringify(records));
+        } catch (_) {
+          showToast('Error al guardar movimientos en el dispositivo');
+        }
+      }
+
+      function savePlaces() {
+        try {
+          localStorage.setItem(PLACES_KEY, JSON.stringify(places));
+        } catch (_) {
+          showToast('Error al guardar lugares en el dispositivo');
+        }
+      }
+
+      // Cerrar modales al hacer clic fuera o presionar Escape
+      const modals = [
+        { el: $('gpsModal'), onClose: () => {} },
+        { el: $('placesPickerModal'), onClose: () => {} },
+        { el: $('confirmDeleteModal'), onClose: () => { deleteTarget = null; } },
+        { el: $('importModal'), onClose: () => { pendingImport = null; } },
+        { el: $('projectionModal'), onClose: () => {} }
+      ];
+
+      modals.forEach(({ el, onClose }) => {
+        el.addEventListener('click', (e) => {
+          if (e.target === el) {
+            onClose();
+            el.classList.remove('show');
+          }
+        });
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        for (let i = modals.length - 1; i >= 0; i--) {
+          const m = modals[i];
+          if (m.el.classList.contains('show')) {
+            m.onClose();
+            m.el.classList.remove('show');
+            break;
+          }
+        }
+      });
+
+      // ================================================================
+      // NAVEGACIÓN POR PESTAÑAS
+      // ================================================================
+      function switchTab(tab) {
+        const views = {
+          registrar: $('viewRegistrar'),
+          historial: $('viewHistorial'),
+          lugares: $('viewLugares'),
+          usuario: $('viewUsuario')
+        };
+        const navs = {
+          registrar: $('navRegistrar'),
+          historial: $('navHistorial'),
+          lugares: $('navLugares'),
+          usuario: $('navUsuario')
+        };
+
+        Object.keys(views).forEach((k) => {
+          views[k].classList.toggle('active', k === tab);
+          navs[k].classList.toggle('active', k === tab);
+        });
+
+        if (tab === 'historial') renderHistory();
+        if (tab === 'lugares') renderPlaces();
+        if (tab === 'usuario') fillUserForm();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      $('navRegistrar').addEventListener('click', () => switchTab('registrar'));
+      $('navHistorial').addEventListener('click', () => switchTab('historial'));
+      $('navLugares').addEventListener('click', () => switchTab('lugares'));
+      $('navUsuario').addEventListener('click', () => switchTab('usuario'));
+
+      function fillUserForm() {
+        $('inputUserNombre').value = userProfile.nombre || '';
+        $('inputUserLocalidad').value = userProfile.localidad || '';
+        $('inputUserEstado').value = userProfile.estado || '';
+        $('inputUserZona').value = userProfile.zona || '';
+        $('inputUserPlacas').value = userProfile.placas || '';
+        $('inputUserModelo').value = userProfile.modelo || '';
+        $('inputUserVin').value = userProfile.vin || '';
+      }
+
+      $('userForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        userProfile = {
+          nombre: $('inputUserNombre').value.trim(),
+          localidad: $('inputUserLocalidad').value.trim(),
+          estado: $('inputUserEstado').value.trim(),
+          zona: $('inputUserZona').value.trim(),
+          placas: $('inputUserPlacas').value.trim(),
+          modelo: $('inputUserModelo').value.trim(),
+          vin: $('inputUserVin').value.trim()
+        };
+        saveUserProfile();
+        showToast('Datos de usuario guardados');
+      });
+
+      // ================================================================
+      // CÁLCULOS DE KILOMETRAJE Y COMBUSTIBLE
+      // ================================================================
+      function updateBadges() {
+        $('origenGpsBadge').classList.toggle('hidden', !currentCoords.origen);
+        $('destinoGpsBadge').classList.toggle('hidden', !currentCoords.destino);
+        const both = Boolean(currentCoords.origen && currentCoords.destino);
+        $('btnRecalcGps').classList.toggle('hidden', !both);
+        if (!both) $('calcMethodBadge').classList.add('hidden');
+      }
+
+      function updateKmFinalFromRecorridos() {
+        const ini = parseFloat($('inputKmInicial').value);
+        const rec = parseFloat($('inputKmRecorridos').value);
+        if (!isNaN(ini) && !isNaN(rec)) {
+          $('inputKmFinal').value = (ini + rec).toFixed(1).replace(/\.0$/, '');
+        }
+      }
+
+      function updateRecorridosFromKmFinal() {
+        const ini = parseFloat($('inputKmInicial').value);
+        const fin = parseFloat($('inputKmFinal').value);
+        if (!isNaN(ini) && !isNaN(fin)) {
+          const diff = Math.max(0, fin - ini);
+          $('inputKmRecorridos').value = diff.toFixed(1).replace(/\.0$/, '');
+        }
+        updateFuelMetrics();
+      }
+
+      async function tryCalculateGpsDistance(force = false) {
+        updateBadges();
+        if (!currentCoords.origen || !currentCoords.destino) return;
+        if (manualKmEdited && !force) return;
+        if (force) manualKmEdited = false;
+
+        const { lat: lat1, lng: lon1 } = currentCoords.origen;
+        const { lat: lat2, lng: lon2 } = currentCoords.destino;
+        const factorRaw = parseFloat($('inputFactorHaversine').value);
+        const factor = !isNaN(factorRaw) && factorRaw > 0 ? factorRaw : 1.2;
+
+        const badge = $('calcMethodBadge');
+        badge.textContent = 'Calculando...';
+        badge.classList.remove('hidden');
+
+        let distKm = null;
+        let label = '';
+
+        if (navigator.onLine) {
+          try {
+            const url = `https://router.project-osrm.org/route/v1/driving/${lon1},${lat1};${lon2},${lat2}?overview=false`;
+            const res = await fetch(url);
+            if (res.ok) {
+              const data = await res.json();
+              if (data.code === 'Ok' && data.routes && data.routes[0] && typeof data.routes[0].distance === 'number') {
+                distKm = Math.round((data.routes[0].distance / 1000) * 10) / 10;
+                label = 'Ruta OSRM';
+              }
+            }
+          } catch (_) {}
+        }
+
+        if (distKm === null) {
+          const recta = haversineKm(lat1, lon1, lat2, lon2);
+          distKm = Math.round((recta * factor) * 10) / 10;
+          label = `Haversine x${factor}`;
+        }
+
+        $('inputKmRecorridos').value = distKm;
+        badge.textContent = label;
+        updateKmFinalFromRecorridos();
+        updateFuelMetrics();
+      }
+
+      function updateFuelMetrics() {
+        const monto = parseFloat($('inputMonto').value);
+        const litros = parseFloat($('inputLitros').value);
+        const rec = parseFloat($('inputKmRecorridos').value);
+        let show = false;
+
+        if (!isNaN(monto) && !isNaN(litros) && litros > 0) {
+          $('metricPrecioLitro').textContent = `Precio/L: $${(monto / litros).toFixed(2)}`;
+          show = true;
+        } else {
+          $('metricPrecioLitro').textContent = 'Precio/L: --';
+        }
+
+        if (!isNaN(rec) && rec > 0 && !isNaN(litros) && litros > 0) {
+          $('metricRendimiento').textContent = `Rend.: ${(rec / litros).toFixed(1)} km/L`;
+          show = true;
+        } else {
+          $('metricRendimiento').textContent = 'Rend.: --';
+        }
+
+        $('fuelMetrics').classList.toggle('hidden', !show);
+      }
+
+      // ================================================================
+      // GPS, HORAS AUTOMÁTICAS Y SELECTOR DE LUGARES
+      // ================================================================
+      function assignPoint(field, name, coords) {
+        if (field === 'origen') {
+          $('inputOrigen').value = name;
+          currentCoords.origen = coords ? { lat: Number(coords.lat), lng: Number(coords.lng) } : null;
+          if (!$('inputHoraInicio').value) {
+            $('inputHoraInicio').value = getCurrentTimeHHMM();
+          }
+        } else {
+          $('inputDestino').value = name;
+          currentCoords.destino = coords ? { lat: Number(coords.lat), lng: Number(coords.lng) } : null;
+          if (!$('inputHoraFin').value) {
+            $('inputHoraFin').value = getCurrentTimeHHMM();
+          }
+        }
+        updateBadges();
+        tryCalculateGpsDistance(false);
+      }
+
+      function openGpsModal(field) {
+        const btn = field === 'origen' ? $('btnGpsOrigen') : $('btnGpsDestino');
+
+        if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+          showToast('GPS bloqueado: abre la app en HTTPS o localhost');
+          return;
+        }
+        if (!navigator.geolocation) {
+          showToast('Tu navegador no soporta geolocalización');
+          return;
+        }
+
+        const origText = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = '...';
+
+        navigator.geolocation.getCurrentPosition(
+          async (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            let address = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+
+            gpsModalContext = { targetField: field, lat, lng, address };
+            $('gpsModalTitle').textContent = `GPS para ${field === 'origen' ? 'Origen' : 'Destino'}`;
+            $('gpsDetectedCoords').textContent = `Lat: ${lat.toFixed(6)}, Lng: ${lng.toFixed(6)}`;
+            $('gpsDetectedAddress').textContent = navigator.onLine ? 'Buscando dirección...' : address;
+
+            renderNearbyPlacesInGpsModal(lat, lng);
+            $('gpsModal').classList.add('show');
+
+            btn.disabled = false;
+            btn.textContent = origText;
+
+            if (navigator.onLine) {
+              try {
+                const resp = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=17&addressdetails=1`, {
+                  headers: { 'Accept-Language': 'es' }
+                });
+                if (resp.ok) {
+                  const data = await resp.json();
+                  if (data && data.display_name) {
+                    address = data.display_name.split(',').slice(0, 3).join(',').trim();
+                  }
+                }
+              } catch (_) {}
+              gpsModalContext.address = address;
+              $('gpsDetectedAddress').textContent = address;
+            }
+          },
+          (err) => {
+            btn.disabled = false;
+            btn.textContent = origText;
+            let msg = 'No se pudo obtener ubicación GPS';
+            if (err.code === err.PERMISSION_DENIED) msg = 'Permiso de GPS denegado en el navegador';
+            else if (err.code === err.POSITION_UNAVAILABLE) msg = 'Ubicación no disponible. Activa el GPS';
+            else if (err.code === err.TIMEOUT) msg = 'Tiempo de espera agotado';
+            showToast(msg);
+          },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        );
+      }
+
+      function renderNearbyPlacesInGpsModal(lat, lng) {
+        const list = $('gpsNearbyList');
+        list.innerHTML = '';
+
+        if (places.length === 0) {
+          list.innerHTML = `<div style="font-size:12px; color:#64748b; padding:8px 0;">Aún no tienes lugares guardados. Puedes usar "Guardar en Lugares" arriba.</div>`;
+          return;
+        }
+
+        const sorted = places
+          .map((p) => ({ ...p, dist: haversineKm(lat, lng, Number(p.lat), Number(p.lng)) }))
+          .sort((a, b) => a.dist - b.dist);
+
+        sorted.forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'place-option';
+          const distText = p.dist < 1 ? `${Math.round(p.dist * 1000)} m` : `${p.dist.toFixed(1)} km`;
+          btn.innerHTML = `
+            <div>
+              <div class="place-option-name">${escapeHtml(p.name)}</div>
+              <div class="place-option-coords">${Number(p.lat).toFixed(5)}, ${Number(p.lng).toFixed(5)}</div>
+            </div>
+            <span class="place-dist-pill">${distText}</span>
+          `;
+          btn.addEventListener('click', () => {
+            assignPoint(gpsModalContext.targetField, p.name, { lat: p.lat, lng: p.lng });
+            $('gpsModal').classList.remove('show');
+            showToast(`Lugar "${p.name}" seleccionado`);
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      $('btnUseDetectedGps').addEventListener('click', () => {
+        assignPoint(gpsModalContext.targetField, gpsModalContext.address, {
+          lat: gpsModalContext.lat,
+          lng: gpsModalContext.lng
+        });
+        $('gpsModal').classList.remove('show');
+        showToast('Ubicación GPS aplicada');
+      });
+
+      $('btnSaveDetectedPlace').addEventListener('click', () => {
+        $('gpsModal').classList.remove('show');
+        $('inputPlaceName').value = gpsModalContext.address;
+        $('inputPlaceLat').value = gpsModalContext.lat.toFixed(6);
+        $('inputPlaceLng').value = gpsModalContext.lng.toFixed(6);
+        editingPlaceId = null;
+        $('editPlaceBanner').classList.remove('show');
+        $('placeFormTitle').textContent = 'Guardar nuevo lugar';
+        $('btnSavePlace').textContent = 'Guardar Lugar';
+        switchTab('lugares');
+        $('inputPlaceName').focus();
+      });
+
+      $('closeGpsModal').addEventListener('click', () => $('gpsModal').classList.remove('show'));
+
+      function openPlacesPicker(field) {
+        pickerTargetField = field;
+        $('placesPickerTitle').textContent = `Elegir lugar para ${field === 'origen' ? 'Origen' : 'Destino'}`;
+        $('pickerSearchInput').value = '';
+        renderPickerList();
+        $('placesPickerModal').classList.add('show');
+      }
+
+      function renderPickerList() {
+        const list = $('pickerPlacesList');
+        const q = $('pickerSearchInput').value.trim().toLowerCase();
+        const filtered = places.filter((p) => !q || (p.name || '').toLowerCase().includes(q));
+        list.innerHTML = '';
+
+        if (filtered.length === 0) {
+          list.innerHTML = `<div style="font-size:13px; color:#64748b; text-align:center; padding:16px 6px;">No se encontraron lugares guardados.</div>`;
+          return;
+        }
+
+        filtered.forEach((p) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'place-option';
+          btn.innerHTML = `
+            <div>
+              <div class="place-option-name">${escapeHtml(p.name)}</div>
+              <div class="place-option-coords">${Number(p.lat).toFixed(5)}, ${Number(p.lng).toFixed(5)}</div>
+            </div>
+            <span class="place-dist-pill">Elegir</span>
+          `;
+          btn.addEventListener('click', () => {
+            assignPoint(pickerTargetField, p.name, { lat: p.lat, lng: p.lng });
+            $('placesPickerModal').classList.remove('show');
+            showToast(`Lugar "${p.name}" asignado`);
+          });
+          list.appendChild(btn);
+        });
+      }
+
+      $('btnPlacesOrigen').addEventListener('click', () => openPlacesPicker('origen'));
+      $('btnPlacesDestino').addEventListener('click', () => openPlacesPicker('destino'));
+      $('pickerSearchInput').addEventListener('input', renderPickerList);
+      $('closePlacesPicker').addEventListener('click', () => $('placesPickerModal').classList.remove('show'));
+
+      $('btnNowInicio').addEventListener('click', () => {
+        $('inputHoraInicio').value = getCurrentTimeHHMM();
+        showToast('Hora de inicio fijada');
+      });
+
+      $('btnNowFin').addEventListener('click', () => {
+        $('inputHoraFin').value = getCurrentTimeHHMM();
+        showToast('Hora de fin fijada');
+      });
+
+      $('inputOrigen').addEventListener('input', () => {
+        if (currentCoords.origen) { currentCoords.origen = null; updateBadges(); }
+      });
+      $('inputDestino').addEventListener('input', () => {
+        if (currentCoords.destino) { currentCoords.destino = null; updateBadges(); }
+      });
+
+      $('btnGpsOrigen').addEventListener('click', () => openGpsModal('origen'));
+      $('btnGpsDestino').addEventListener('click', () => openGpsModal('destino'));
+      $('btnRecalcGps').addEventListener('click', () => tryCalculateGpsDistance(true));
+
+      $('inputKmInicial').addEventListener('input', () => {
+        if (currentCoords.origen && currentCoords.destino && !manualKmEdited) {
+          updateKmFinalFromRecorridos();
+          updateFuelMetrics();
+        } else if ($('inputKmRecorridos').value !== '') {
+          updateKmFinalFromRecorridos();
+        } else {
+          updateRecorridosFromKmFinal();
+        }
+      });
+      $('inputFactorHaversine').addEventListener('input', () => {
+        if (currentCoords.origen && currentCoords.destino && !manualKmEdited) {
+          tryCalculateGpsDistance(false);
+        }
+      });
+      $('inputKmRecorridos').addEventListener('input', () => {
+        manualKmEdited = true;
+        $('calcMethodBadge').classList.add('hidden');
+        updateKmFinalFromRecorridos();
+        updateFuelMetrics();
+      });
+      $('inputKmFinal').addEventListener('input', () => {
+        manualKmEdited = true;
+        updateRecorridosFromKmFinal();
+      });
+      $('inputMonto').addEventListener('input', updateFuelMetrics);
+      $('inputLitros').addEventListener('input', updateFuelMetrics);
+
+      $('toggleFuelBtn').addEventListener('click', () => {
+        const body = $('fuelBody');
+        const isOpen = body.classList.toggle('show');
+        $('fuelArrow').innerHTML = isOpen ? '&#9650;' : '&#9660;';
+      });
+
+      $('inputCliente').addEventListener('change', () => {
+        const val = $('inputCliente').value;
+        $('clienteOtroWrap').classList.toggle('hidden', val !== 'OTRO..');
+        if (val === 'OTRO..') $('inputClienteOtro').focus();
+        else $('inputClienteOtro').value = '';
+        if (val === 'CARGA DE GASOLINA') {
+          $('fuelBody').classList.add('show');
+          $('fuelArrow').innerHTML = '&#9650;';
+        }
+      });
+
+      // ================================================================
+      // AUTOCOMPLETADO Y FORMULARIO DE MOVIMIENTO
+      // ================================================================
+      function getLatestRecord() {
+        if (records.length === 0) return null;
+        return [...records].sort(compareRecordsDesc)[0];
+      }
+
+      function autofillFromLastRecord() {
+        if (editingRecordId !== null) return;
+        const last = getLatestRecord();
+        if (!last) return;
+        if (last.kmFinal !== undefined && last.kmFinal !== '') {
+          $('inputKmInicial').value = last.kmFinal;
+        }
+        if (last.destino) {
+          $('inputOrigen').value = last.destino;
+        }
+        if (last.destinoCoords) {
+          currentCoords.origen = { lat: Number(last.destinoCoords.lat), lng: Number(last.destinoCoords.lng) };
+        }
+        if (!$('inputHoraInicio').value) {
+          $('inputHoraInicio').value = getCurrentTimeHHMM();
+        }
+        updateBadges();
+      }
+
+      function resetTripForm() {
+        $('tripForm').reset();
+        editingRecordId = null;
+        manualKmEdited = false;
+        currentCoords = { origen: null, destino: null };
+        $('inputFecha').value = getTodayISO();
+        $('inputHoraInicio').value = getCurrentTimeHHMM();
+        $('inputHoraFin').value = '';
+        $('inputFactorHaversine').value = '1.2';
+        $('clienteOtroWrap').classList.add('hidden');
+        $('fuelMetrics').classList.add('hidden');
+        $('editBanner').classList.remove('show');
+        $('btnSubmitTrip').textContent = 'Guardar Movimiento';
+        updateBadges();
+        autofillFromLastRecord();
+      }
+
+      $('btnCancelEdit').addEventListener('click', () => {
+        resetTripForm();
+        showToast('Edición cancelada');
+      });
+
+      $('tripForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const kmIni = parseFloat($('inputKmInicial').value) || 0;
+        let kmFin = parseFloat($('inputKmFinal').value);
+        let kmRec = parseFloat($('inputKmRecorridos').value);
+
+        if (isNaN(kmFin) && !isNaN(kmRec)) kmFin = kmIni + kmRec;
+        else if (isNaN(kmRec) && !isNaN(kmFin)) kmRec = Math.max(0, kmFin - kmIni);
+        else if (isNaN(kmFin) && isNaN(kmRec)) { kmFin = kmIni; kmRec = 0; }
+
+        if (kmFin < kmIni) {
+          showToast('El Km final no puede ser menor al Km inicial');
+          return;
+        }
+
+        const horaInicio = $('inputHoraInicio').value || getCurrentTimeHHMM();
+        let horaFin = $('inputHoraFin').value;
+        if (!horaFin && editingRecordId === null) {
+          horaFin = getCurrentTimeHHMM();
+        }
+        if (horaInicio && horaFin && horaFin < horaInicio) {
+          showToast('La hora de fin es menor a la hora de inicio (revisa si cruzó medianoche)');
+        }
+
+        const selCliente = $('inputCliente').value;
+        const clienteFinal = selCliente === 'OTRO..' ? $('inputClienteOtro').value.trim() : selCliente.trim();
+
+        const data = {
+          id: editingRecordId || String(Date.now()),
+          fecha: $('inputFecha').value,
+          horaInicio,
+          horaFin,
+          origen: $('inputOrigen').value.trim(),
+          destino: $('inputDestino').value.trim(),
+          origenCoords: currentCoords.origen,
+          destinoCoords: currentCoords.destino,
+          kmInicial: Math.round(kmIni * 10) / 10,
+          kmFinal: Math.round(kmFin * 10) / 10,
+          kmRecorridos: Math.round(kmRec * 10) / 10,
+          sr: $('inputSR').value.trim(),
+          cliente: clienteFinal,
+          monto: $('inputMonto').value !== '' ? parseFloat($('inputMonto').value) : '',
+          litros: $('inputLitros').value !== '' ? parseFloat($('inputLitros').value) : ''
+        };
+
+        if (editingRecordId) {
+          const idx = records.findIndex((r) => String(r.id) === String(editingRecordId));
+          if (idx !== -1) records[idx] = data;
+          showToast('Movimiento actualizado');
+        } else {
+          records.unshift(data);
+          showToast('Movimiento guardado');
+        }
+
+        saveRecords();
+        updateKPIs();
+        renderHistory();
+        resetTripForm();
+      });
+
+      function editRecord(id) {
+        const r = records.find((x) => String(x.id) === String(id));
+        if (!r) return;
+
+        editingRecordId = r.id;
+        manualKmEdited = true;
+        $('inputFecha').value = r.fecha || getTodayISO();
+        $('inputHoraInicio').value = r.horaInicio || '';
+        $('inputHoraFin').value = r.horaFin || '';
+        $('inputSR').value = r.sr || '';
+
+        const preset = Array.from($('inputCliente').options).map((o) => o.value).filter((v) => v && v !== 'OTRO..');
+        if (!r.cliente) {
+          $('inputCliente').value = '';
+          $('clienteOtroWrap').classList.add('hidden');
+        } else if (preset.includes(r.cliente)) {
+          $('inputCliente').value = r.cliente;
+          $('clienteOtroWrap').classList.add('hidden');
+        } else {
+          $('inputCliente').value = 'OTRO..';
+          $('clienteOtroWrap').classList.remove('hidden');
+          $('inputClienteOtro').value = r.cliente;
+        }
+
+        $('inputOrigen').value = r.origen || '';
+        $('inputDestino').value = r.destino || '';
+        $('inputKmInicial').value = r.kmInicial ?? '';
+        $('inputKmRecorridos').value = r.kmRecorridos ?? '';
+        $('inputKmFinal').value = r.kmFinal ?? '';
+        $('inputMonto').value = r.monto !== '' && r.monto !== undefined ? r.monto : '';
+        $('inputLitros').value = r.litros !== '' && r.litros !== undefined ? r.litros : '';
+
+        currentCoords = {
+          origen: r.origenCoords || null,
+          destino: r.destinoCoords || null
+        };
+        updateBadges();
+
+        if (r.monto || r.litros) {
+          $('fuelBody').classList.add('show');
+          $('fuelArrow').innerHTML = '&#9650;';
+        }
+        updateFuelMetrics();
+
+        $('editBanner').classList.add('show');
+        $('btnSubmitTrip').textContent = 'Actualizar Movimiento';
+        switchTab('registrar');
+      }
+
+      // ================================================================
+      // HISTORIAL Y KPIs
+      // ================================================================
+      function updateKPIs() {
+        let km = 0, monto = 0, litros = 0;
+        records.forEach((r) => {
+          km += parseFloat(r.kmRecorridos) || 0;
+          monto += parseFloat(r.monto) || 0;
+          litros += parseFloat(r.litros) || 0;
+        });
+
+        $('kpiKm').textContent = km.toLocaleString('es-MX', { maximumFractionDigits: 1 });
+        $('kpiMonto').textContent = '$' + monto.toLocaleString('es-MX', { maximumFractionDigits: 2 });
+        $('kpiLitros').textContent = litros.toLocaleString('es-MX', { maximumFractionDigits: 2 });
+        $('kpiViajes').textContent = records.length.toLocaleString('es-MX');
+
+        const bRec = $('badgeRecords');
+        bRec.textContent = records.length;
+        bRec.classList.toggle('show', records.length > 0);
+
+        const bPl = $('badgePlaces');
+        bPl.textContent = places.length;
+        bPl.classList.toggle('show', places.length > 0);
+      }
+
+      function formatTimeRange(r) {
+        const ini = r.horaInicio ? r.horaInicio : '--:--';
+        const fin = r.horaFin ? r.horaFin : '--:--';
+        if (!r.horaInicio && !r.horaFin) return 'Inicio: --:-- · Fin: --:--';
+        return `Inicio: ${ini} · Fin: ${fin}`;
+      }
+
+      function renderHistory() {
+        const list = $('historyList');
+        const q = $('searchHistory').value.trim().toLowerCase();
+        $('clearHistorySearch').classList.toggle('show', q.length > 0);
+
+        const filtered = records.filter((r) => {
+          if (!q) return true;
+          return (
+            (r.cliente || '').toLowerCase().includes(q) ||
+            (r.sr || '').toLowerCase().includes(q) ||
+            (r.origen || '').toLowerCase().includes(q) ||
+            (r.destino || '').toLowerCase().includes(q) ||
+            (r.fecha || '').toLowerCase().includes(q) ||
+            (r.horaInicio || '').toLowerCase().includes(q) ||
+            (r.horaFin || '').toLowerCase().includes(q)
+          );
+        });
+
+        list.innerHTML = '';
+        $('emptyHistory').classList.toggle('show', filtered.length === 0);
+
+        filtered.forEach((r) => {
+          const card = document.createElement('div');
+          card.className = 'item-card';
+          const hasFuel = (parseFloat(r.monto) > 0 || parseFloat(r.litros) > 0);
+          const fuelHtml = hasFuel
+            ? `<span class="badge badge-fuel">${r.monto !== '' ? '$' + Number(r.monto).toFixed(2) : ''}${r.monto !== '' && r.litros !== '' ? ' · ' : ''}${r.litros !== '' ? Number(r.litros).toFixed(2) + ' L' : ''}</span>`
+            : '<span></span>';
+          const timeStr = formatTimeRange(r);
+
+          card.innerHTML = `
+            <div class="item-top">
+              <div>
+                <div class="item-meta">
+                  <span class="chip-date">${escapeHtml(r.fecha)}</span>
+                  <span class="chip-time">${escapeHtml(timeStr)}</span>
+                  ${r.sr ? `<span class="chip-sr">${escapeHtml(r.sr)}</span>` : ''}
+                </div>
+                ${r.cliente ? `<div class="item-client">${escapeHtml(r.cliente)}</div>` : ''}
+              </div>
+              <div class="item-km">
+                <div class="item-km-big">+${escapeHtml(r.kmRecorridos)} km</div>
+                <div class="item-km-sub">${escapeHtml(r.kmInicial)} &rarr; ${escapeHtml(r.kmFinal)}</div>
+              </div>
+            </div>
+            <div class="route-box">
+              <div class="route-line"><span class="dot dot-orig"></span><span><strong>Origen:</strong> ${escapeHtml(r.origen)}</span></div>
+              <div class="route-line"><span class="dot dot-dest"></span><span><strong>Destino:</strong> ${escapeHtml(r.destino)}</span></div>
+            </div>
+            <div class="item-actions">
+              <div>${fuelHtml}</div>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-neutral btn-sm" data-act="edit-rec" data-id="${escapeHtml(r.id)}">Editar</button>
+                <button type="button" class="btn btn-danger btn-sm" data-act="del-rec" data-id="${escapeHtml(r.id)}">Eliminar</button>
+              </div>
+            </div>
+          `;
+          list.appendChild(card);
+        });
+      }
+
+      $('historyList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-id');
+        if (btn.getAttribute('data-act') === 'edit-rec') editRecord(id);
+        else askDelete('record', id);
+      });
+
+      $('searchHistory').addEventListener('input', renderHistory);
+      $('clearHistorySearch').addEventListener('click', () => {
+        $('searchHistory').value = '';
+        renderHistory();
+      });
+
+      // ================================================================
+      // LUGARES GUARDADOS (CRUD)
+      // ================================================================
+      function resetPlaceForm() {
+        $('placeForm').reset();
+        editingPlaceId = null;
+        $('editPlaceBanner').classList.remove('show');
+        $('placeFormTitle').textContent = 'Agregar Lugar Frecuente';
+        $('btnSavePlace').textContent = 'Guardar Lugar';
+      }
+
+      $('btnCancelPlaceEdit').addEventListener('click', resetPlaceForm);
+
+      $('btnPlaceGetGps').addEventListener('click', () => {
+        const btn = $('btnPlaceGetGps');
+        if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+          showToast('GPS bloqueado: abre la app en HTTPS o localhost');
+          return;
+        }
+        if (!navigator.geolocation) {
+          showToast('Tu navegador no soporta GPS');
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Obteniendo...';
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            $('inputPlaceLat').value = pos.coords.latitude.toFixed(6);
+            $('inputPlaceLng').value = pos.coords.longitude.toFixed(6);
+            btn.disabled = false;
+            btn.textContent = 'Obtener GPS actual';
+            showToast('Coordenadas GPS capturadas');
+          },
+          () => {
+            btn.disabled = false;
+            btn.textContent = 'Obtener GPS actual';
+            showToast('No se pudo obtener el GPS');
+          },
+          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        );
+      });
+
+      $('placeForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const name = $('inputPlaceName').value.trim();
+        const lat = parseFloat($('inputPlaceLat').value);
+        const lng = parseFloat($('inputPlaceLng').value);
+
+        if (!name || isNaN(lat) || isNaN(lng)) {
+          showToast('Completa nombre, latitud y longitud válidos');
+          return;
+        }
+
+        const placeData = {
+          id: editingPlaceId || `pl_${Date.now()}`,
+          name,
+          lat,
+          lng
+        };
+
+        if (editingPlaceId) {
+          const idx = places.findIndex((p) => String(p.id) === String(editingPlaceId));
+          if (idx !== -1) places[idx] = placeData;
+          showToast('Lugar actualizado');
+        } else {
+          places.unshift(placeData);
+          showToast('Lugar guardado');
+        }
+
+        savePlaces();
+        updateKPIs();
+        renderPlaces();
+        resetPlaceForm();
+      });
+
+      function renderPlaces() {
+        const list = $('placesList');
+        const q = $('searchPlaces').value.trim().toLowerCase();
+        $('clearPlacesSearch').classList.toggle('show', q.length > 0);
+
+        const filtered = places.filter((p) => !q || (p.name || '').toLowerCase().includes(q));
+        list.innerHTML = '';
+        $('emptyPlaces').classList.toggle('show', filtered.length === 0);
+
+        filtered.forEach((p) => {
+          const card = document.createElement('div');
+          card.className = 'item-card';
+          card.innerHTML = `
+            <div class="item-top" style="margin-bottom:6px;">
+              <div>
+                <div class="place-option-name">${escapeHtml(p.name)}</div>
+                <div class="place-option-coords">Lat: ${Number(p.lat).toFixed(6)} · Lng: ${Number(p.lng).toFixed(6)}</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button type="button" class="btn btn-neutral btn-sm" data-act="edit-pl" data-id="${escapeHtml(p.id)}">Editar</button>
+                <button type="button" class="btn btn-danger btn-sm" data-act="del-pl" data-id="${escapeHtml(p.id)}">Eliminar</button>
+              </div>
+            </div>
+          `;
+          list.appendChild(card);
+        });
+      }
+
+      $('placesList').addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-id');
+        if (btn.getAttribute('data-act') === 'edit-pl') {
+          const p = places.find((x) => String(x.id) === String(id));
+          if (!p) return;
+          editingPlaceId = p.id;
+          $('inputPlaceName').value = p.name;
+          $('inputPlaceLat').value = p.lat;
+          $('inputPlaceLng').value = p.lng;
+          $('editPlaceBanner').classList.add('show');
+          $('placeFormTitle').textContent = 'Editar Lugar Guardado';
+          $('btnSavePlace').textContent = 'Actualizar Lugar';
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else {
+          askDelete('place', id);
+        }
+      });
+
+      $('searchPlaces').addEventListener('input', renderPlaces);
+      $('clearPlacesSearch').addEventListener('click', () => {
+        $('searchPlaces').value = '';
+        renderPlaces();
+      });
+
+      // ================================================================
+      // ELIMINAR (MODAL COMPARTIDO)
+      // ================================================================
+      function askDelete(type, id) {
+        deleteTarget = { type, id };
+        if (type === 'record') {
+          const r = records.find((x) => String(x.id) === String(id));
+          $('deleteModalTitle').textContent = '¿Eliminar movimiento?';
+          $('deleteModalText').textContent = r
+            ? `Se borrará el viaje del ${r.fecha || ''} (${r.origen || ''} → ${r.destino || ''}).`
+            : 'Esta acción no se puede deshacer.';
+        } else {
+          const p = places.find((x) => String(x.id) === String(id));
+          $('deleteModalTitle').textContent = '¿Eliminar lugar?';
+          $('deleteModalText').textContent = p
+            ? `Se eliminará "${p.name}" de tus lugares guardados.`
+            : 'Esta acción no se puede deshacer.';
+        }
+        $('confirmDeleteModal').classList.add('show');
+      }
+
+      $('btnCancelDelete').addEventListener('click', () => {
+        deleteTarget = null;
+        $('confirmDeleteModal').classList.remove('show');
+      });
+
+      $('btnConfirmDelete').addEventListener('click', () => {
+        if (deleteTarget) {
+          if (deleteTarget.type === 'record') {
+            records = records.filter((r) => String(r.id) !== String(deleteTarget.id));
+            saveRecords();
+            renderHistory();
+            showToast('Movimiento eliminado');
+          } else {
+            places = places.filter((p) => String(p.id) !== String(deleteTarget.id));
+            savePlaces();
+            renderPlaces();
+            showToast('Lugar eliminado');
+          }
+          updateKPIs();
+        }
+        deleteTarget = null;
+        $('confirmDeleteModal').classList.remove('show');
+      });
+
+      // ================================================================
+      // EXPORTACIÓN A EXCEL (.xlsx)
+      // ================================================================
+      function buildWorkbook() {
+        const rows = records.map((r) => ({
+          'Fecha': r.fecha || '',
+          'Origen': r.origen || '',
+          'Km Inicial': r.kmInicial,
+          'Destino': r.destino || '',
+          'Km Final': r.kmFinal,
+          'SR': r.sr || '',
+          'Cliente': r.cliente || '',
+          'Kms Recorridos': r.kmRecorridos,
+          'Monto': r.monto !== '' && r.monto !== undefined ? Number(r.monto) : '',
+          'Litros': r.litros !== '' && r.litros !== undefined ? Number(r.litros) : '',
+          'Hora Inicio': r.horaInicio || '',
+          'Hora Fin': r.horaFin || '',
+          'ID': r.id || '',
+          'Coordenadas Origen': r.origenCoords ? `${Number(r.origenCoords.lat).toFixed(6)}, ${Number(r.origenCoords.lng).toFixed(6)}` : '',
+          'Coordenadas Destino': r.destinoCoords ? `${Number(r.destinoCoords.lat).toFixed(6)}, ${Number(r.destinoCoords.lng).toFixed(6)}` : ''
+        }));
+
+        const headers = [
+          'Fecha', 'Origen', 'Km Inicial', 'Destino', 'Km Final',
+          'SR', 'Cliente', 'Kms Recorridos', 'Monto', 'Litros',
+          'Hora Inicio', 'Hora Fin', 'ID', 'Coordenadas Origen', 'Coordenadas Destino'
+        ];
+        const ws = rows.length
+          ? XLSX.utils.json_to_sheet(rows, { header: headers })
+          : XLSX.utils.aoa_to_sheet([headers]);
+        ws['!cols'] = [
+          { wch: 12 }, { wch: 28 }, { wch: 12 }, { wch: 28 }, { wch: 12 },
+          { wch: 14 }, { wch: 22 }, { wch: 14 }, { wch: 12 }, { wch: 10 },
+          { wch: 11 }, { wch: 11 }, { wch: 16 }, { wch: 22 }, { wch: 22 }
+        ];
+
+        const userRows = [
+          { 'Campo': 'Nombre', 'Valor': userProfile.nombre || '' },
+          { 'Campo': 'Localidad', 'Valor': userProfile.localidad || '' },
+          { 'Campo': 'Estado', 'Valor': userProfile.estado || '' },
+          { 'Campo': 'Zona', 'Valor': userProfile.zona || '' },
+          { 'Campo': 'Placas', 'Valor': userProfile.placas || '' },
+          { 'Campo': 'Modelo', 'Valor': userProfile.modelo || '' },
+          { 'Campo': 'VIN', 'Valor': userProfile.vin || '' }
+        ];
+        const wsUser = XLSX.utils.json_to_sheet(userRows);
+        wsUser['!cols'] = [{ wch: 18 }, { wch: 36 }];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Bitacora');
+        XLSX.utils.book_append_sheet(wb, wsUser, 'Usuario');
+        return wb;
+      }
+
+      function exportToExcel() {
+        if (records.length === 0) {
+          showToast('No hay registros para exportar');
+          return;
+        }
+        if (typeof XLSX === 'undefined') {
+          showToast('No se cargó la librería Excel. Revisa tu conexión.');
+          return;
+        }
+        try {
+          const wb = buildWorkbook();
+          XLSX.writeFile(wb, `Bitacora_Vehicular_${getTodayISO()}.xlsx`);
+          showToast('Excel descargado correctamente');
+        } catch (_) {
+          showToast('Error al generar el archivo Excel');
+        }
+      }
+
+
+
+
+      // ================================================================
+      // PROYECCIÓN DEL RECORRIDO (RESUMEN + IMAGEN + GOOGLE MAPS)
+      // ================================================================
+      function getAverageFuelEfficiency() {
+        let totalKm = 0;
+        let totalLiters = 0;
+        records.forEach((r) => {
+          const km = parseFloat(r.kmRecorridos) || 0;
+          const lit = parseFloat(r.litros) || 0;
+          if (km > 0 && lit > 0) {
+            totalKm += km;
+            totalLiters += lit;
+          }
+        });
+        if (totalLiters > 0) {
+          return Math.max(3, Math.min(35, Math.round((totalKm / totalLiters) * 10) / 10));
+        }
+        return 12;
+      }
+
+      function formatDurationMinutes(totalMinutes) {
+        const mins = Math.max(0, Math.round(totalMinutes));
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h === 0) return `${m} min`;
+        return `${h}h ${m}m`;
+      }
+
+      function buildGoogleMapsRouteUrl(orderedRecords) {
+        const coordPoints = [];
+        const pushCoord = (c) => {
+          if (!c || isNaN(Number(c.lat)) || isNaN(Number(c.lng))) return;
+          const pair = `${Number(c.lat).toFixed(6)},${Number(c.lng).toFixed(6)}`;
+          if (coordPoints[coordPoints.length - 1] !== pair) coordPoints.push(pair);
+        };
+
+        orderedRecords.forEach((r) => {
+          pushCoord(r.origenCoords);
+          pushCoord(r.destinoCoords);
+        });
+
+        if (coordPoints.length >= 2) {
+          const origin = coordPoints[0];
+          const destination = coordPoints[coordPoints.length - 1];
+          const waypoints = coordPoints.slice(1, -1).slice(0, 8).join('|');
+          const wpParam = waypoints ? `&waypoints=${encodeURIComponent(waypoints)}` : '';
+          return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(origin)}&destination=${encodeURIComponent(destination)}${wpParam}&travelmode=driving`;
+        }
+
+        const last = orderedRecords[orderedRecords.length - 1];
+        if (last && (last.origen || last.destino)) {
+          return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(last.origen || '')}&destination=${encodeURIComponent(last.destino || '')}&travelmode=driving`;
+        }
+        return 'https://www.google.com/maps/';
+      }
+
+      function drawProjectionCanvas(stats) {
+        const canvas = $('projectionCanvas');
+        if (!canvas) return;
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width;
+        const H = canvas.height;
+
+        // Fondo oscuro limpio
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, W, H);
+
+        // Encabezado
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 26px system-ui, sans-serif';
+        ctx.fillText('Proyección de Recorrido — Bitácora Vehicular', 32, 48);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 16px system-ui, sans-serif';
+        const vehicleInfo = [userProfile.nombre, userProfile.placas, userProfile.modelo].filter(Boolean).join(' · ');
+        ctx.fillText(`${getTodayISO()}${vehicleInfo ? '  |  ' + vehicleInfo : ''}`, 32, 76);
+
+        // Tarjetas métricas
+        const cards = [
+          { label: 'KM TOTALES', value: `${stats.totalKm.toFixed(1)} km`, color: '#60a5fa' },
+          { label: 'TIEMPO ESTIMADO', value: formatDurationMinutes(stats.totalMinutes), color: '#34d399' },
+          { label: 'COMBUSTIBLE APROX.', value: `${stats.fuelLiters.toFixed(1)} L`, color: '#fbbf24' }
+        ];
+        cards.forEach((c, idx) => {
+          const x = 32 + idx * 284;
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(x, 98, 268, 86);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = 'bold 13px system-ui, sans-serif';
+          ctx.fillText(c.label, x + 16, 126);
+          ctx.fillStyle = c.color;
+          ctx.font = 'bold 28px system-ui, sans-serif';
+          ctx.fillText(c.value, x + 16, 165);
+        });
+
+        // Área de mapa / trazado de puntos
+        const mapX = 32, mapY = 206, mapW = W - 64, mapH = 266;
+        ctx.fillStyle = '#132036';
+        ctx.fillRect(mapX, mapY, mapW, mapH);
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(mapX, mapY, mapW, mapH);
+
+        const coords = stats.coords;
+        if (coords.length >= 2) {
+          const lats = coords.map((c) => c.lat);
+          const lngs = coords.map((c) => c.lng);
+          const minLat = Math.min(...lats), maxLat = Math.max(...lats);
+          const minLng = Math.min(...lngs), maxLng = Math.max(...lngs);
+          const pad = 42;
+
+          const project = (c) => {
+            const nx = maxLng === minLng ? 0.5 : (c.lng - minLng) / (maxLng - minLng);
+            const ny = maxLat === minLat ? 0.5 : (c.lat - minLat) / (maxLat - minLat);
+            return {
+              x: mapX + pad + nx * (mapW - pad * 2),
+              y: mapY + mapH - pad - ny * (mapH - pad * 2)
+            };
+          };
+
+          const pts = coords.map(project);
+          ctx.beginPath();
+          ctx.moveTo(pts[0].x, pts[0].y);
+          for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+          ctx.strokeStyle = '#38bdf8';
+          ctx.lineWidth = 5;
+          ctx.stroke();
+
+          pts.forEach((pt, i) => {
+            ctx.beginPath();
+            ctx.arc(pt.x, pt.y, i === 0 || i === pts.length - 1 ? 9 : 6, 0, Math.PI * 2);
+            ctx.fillStyle = i === 0 ? '#22c55e' : (i === pts.length - 1 ? '#f97316' : '#f8fafc');
+            ctx.fill();
+          });
+
+          ctx.fillStyle = '#cbd5e1';
+          ctx.font = '600 14px system-ui, sans-serif';
+          ctx.fillText(`Puntos GPS trazados: ${coords.length}  |  Rendimiento: ${stats.efficiency} km/L  |  Vel.: ${stats.speed} km/h`, mapX + 16, mapY + mapH - 14);
+        } else {
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '600 18px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('Sin suficientes coordenadas GPS en los registros para dibujar el mapa.', W / 2, mapY + mapH / 2 - 8);
+          ctx.font = '500 15px system-ui, sans-serif';
+          ctx.fillText('Los totales de km, tiempo y combustible sí se calcularon con el historial.', W / 2, mapY + mapH / 2 + 22);
+          ctx.textAlign = 'left';
+        }
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 13px system-ui, sans-serif';
+        ctx.fillText(`Viajes incluidos: ${stats.tripCount}  ·  Bitácora Vehicular`, 32, H - 18);
+      }
+
+      function openRouteProjection() {
+        if (records.length === 0) {
+          showToast('No hay registros para proyectar');
+          return;
+        }
+
+        const ordered = [...records].sort((a, b) => -compareRecordsDesc(a, b));
+        const efficiency = Math.max(1, parseFloat($('projRendimientoInput').value) || getAverageFuelEfficiency());
+        const speed = Math.max(10, parseFloat($('projVelocidadInput').value) || 45);
+        $('projRendimientoInput').value = efficiency;
+        $('projVelocidadInput').value = speed;
+
+        let totalKm = 0;
+        let recordedMinutes = 0;
+        let tripsWithTime = 0;
+        const coords = [];
+
+        ordered.forEach((r) => {
+          totalKm += parseFloat(r.kmRecorridos) || 0;
+          if (r.origenCoords && !isNaN(Number(r.origenCoords.lat)) && !isNaN(Number(r.origenCoords.lng))) {
+            coords.push({ lat: Number(r.origenCoords.lat), lng: Number(r.origenCoords.lng) });
+          }
+          if (r.destinoCoords && !isNaN(Number(r.destinoCoords.lat)) && !isNaN(Number(r.destinoCoords.lng))) {
+            coords.push({ lat: Number(r.destinoCoords.lat), lng: Number(r.destinoCoords.lng) });
+          }
+          if (r.horaInicio && r.horaFin) {
+            const [h1, m1] = r.horaInicio.split(':').map(Number);
+            const [h2, m2] = r.horaFin.split(':').map(Number);
+            if (![h1, m1, h2, m2].some(isNaN)) {
+              let diff = (h2 * 60 + m2) - (h1 * 60 + m1);
+              if (diff < 0) diff += 24 * 60;
+              if (diff > 0 && diff < 16 * 60) {
+                recordedMinutes += diff;
+                tripsWithTime++;
+              }
+            }
+          }
+        });
+
+        const estimatedMinutes = (totalKm / speed) * 60;
+        const totalMinutes = tripsWithTime === ordered.length && recordedMinutes > 0 ? recordedMinutes : estimatedMinutes;
+        const fuelLiters = totalKm / efficiency;
+
+        $('projKm').textContent = `${totalKm.toFixed(1)} km`;
+        $('projTime').textContent = formatDurationMinutes(totalMinutes);
+        $('projFuel').textContent = `${fuelLiters.toFixed(1)} L`;
+        $('projNote').textContent = tripsWithTime === ordered.length && recordedMinutes > 0
+          ? `Tiempo calculado con horas registradas en ${tripsWithTime} viajes. Combustible estimado a ${efficiency} km/L.`
+          : `Tiempo estimado a ${speed} km/h y combustible a ${efficiency} km/L (puedes ajustar ambos valores arriba).`;
+
+        $('btnOpenGoogleMaps').href = buildGoogleMapsRouteUrl(ordered);
+        drawProjectionCanvas({
+          totalKm,
+          totalMinutes,
+          fuelLiters,
+          coords,
+          efficiency,
+          speed,
+          tripCount: ordered.length
+        });
+
+        $('projectionModal').classList.add('show');
+      }
+
+      $('btnRouteProjection').addEventListener('click', openRouteProjection);
+      $('closeProjectionModal').addEventListener('click', () => $('projectionModal').classList.remove('show'));
+      $('projRendimientoInput').addEventListener('change', openRouteProjection);
+      $('projVelocidadInput').addEventListener('change', openRouteProjection);
+      $('btnDownloadProjectionImg').addEventListener('click', () => {
+        const canvas = $('projectionCanvas');
+        if (!canvas) return;
+        const url = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `Proyeccion_Recorrido_${getTodayISO()}.png`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showToast('Imagen de proyección guardada');
+      });
+
+      $('btnHeaderExcel').addEventListener('click', exportToExcel);
+      $('btnExportExcel').addEventListener('click', exportToExcel);
+
+      // ================================================================
+      // RESPALDO Y RESTAURACIÓN JSON (MOVIMIENTOS + LUGARES)
+      // ================================================================
+      $('btnExportJson').addEventListener('click', () => {
+        if (records.length === 0 && places.length === 0) {
+          showToast('No hay datos para respaldar');
+          return;
+        }
+        try {
+          const payload = {
+            version: 3,
+            app: 'Bitácora de Movimientos Vehicular',
+            exportDate: new Date().toISOString(),
+            totalRecords: records.length,
+            totalPlaces: places.length,
+            records,
+            places
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `respaldo_bitacora_${getTodayISO()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('Respaldo JSON descargado');
+        } catch (_) {
+          showToast('Error al crear el respaldo JSON');
+        }
+      });
+
+      $('btnImportJson').addEventListener('click', () => {
+        $('inputImportJson').value = '';
+        $('inputImportJson').click();
+      });
+
+      $('inputImportJson').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            let impRecords = [];
+            let impPlaces = [];
+
+            if (Array.isArray(parsed)) {
+              impRecords = parsed;
+            } else if (parsed && typeof parsed === 'object') {
+              if (Array.isArray(parsed.records)) impRecords = parsed.records;
+              if (Array.isArray(parsed.places)) impPlaces = parsed.places;
+            }
+
+            if (impRecords.length === 0 && impPlaces.length === 0) {
+              showToast('El archivo JSON no contiene datos válidos');
+              return;
+            }
+
+            pendingImport = { records: impRecords, places: impPlaces };
+            $('importModalDesc').textContent =
+              `Se encontraron ${impRecords.length} movimientos y ${impPlaces.length} lugares guardados. ¿Deseas combinarlos sin duplicados o reemplazar todo?`;
+            $('importModal').classList.add('show');
+          } catch (_) {
+            showToast('Error al leer el archivo JSON');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      $('btnImportCancel').addEventListener('click', () => {
+        pendingImport = null;
+        $('importModal').classList.remove('show');
+      });
+
+      $('btnImportReplace').addEventListener('click', () => {
+        if (!pendingImport) return;
+        records = pendingImport.records.map((r) => ({ ...r }));
+        places = pendingImport.places.map((p) => ({ ...p }));
+        saveRecords();
+        savePlaces();
+        updateKPIs();
+        renderHistory();
+        renderPlaces();
+        resetTripForm();
+        pendingImport = null;
+        $('importModal').classList.remove('show');
+        showToast('Respaldo restaurado (reemplazado)');
+      });
+
+      $('btnImportMerge').addEventListener('click', () => {
+        if (!pendingImport) return;
+
+        const recIds = new Set(records.map((r) => String(r.id)));
+        const recKeys = new Set(
+          records.filter((r) => r.sr).map((r) => `${r.fecha}|${String(r.sr).trim().toLowerCase()}`)
+        );
+        let addedRec = 0;
+
+        pendingImport.records.forEach((item) => {
+          const id = item.id ? String(item.id) : '';
+          const key = item.sr ? `${item.fecha}|${String(item.sr).trim().toLowerCase()}` : null;
+          if (!(id && recIds.has(id)) && !(key && recKeys.has(key))) {
+            records.push({ ...item, id: item.id || `${Date.now()}_${Math.random().toString(36).slice(2, 7)}` });
+            if (id) recIds.add(id);
+            if (key) recKeys.add(key);
+            addedRec++;
+          }
+        });
+        records.sort(compareRecordsDesc);
+
+        const plIds = new Set(places.map((p) => String(p.id)));
+        const plNames = new Set(places.map((p) => String(p.name || '').trim().toLowerCase()));
+        let addedPl = 0;
+
+        pendingImport.places.forEach((item) => {
+          const id = item.id ? String(item.id) : '';
+          const nm = String(item.name || '').trim().toLowerCase();
+          if (!(id && plIds.has(id)) && !(nm && plNames.has(nm))) {
+            places.push({ ...item, id: item.id || `pl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}` });
+            if (id) plIds.add(id);
+            if (nm) plNames.add(nm);
+            addedPl++;
+          }
+        });
+
+        saveRecords();
+        savePlaces();
+        updateKPIs();
+        renderHistory();
+        renderPlaces();
+        resetTripForm();
+        pendingImport = null;
+        $('importModal').classList.remove('show');
+        showToast(`Combinados: +${addedRec} viajes, +${addedPl} lugares`);
+      });
+
+      // ================================================================
+      // INICIALIZACIÓN
+      // ================================================================
+      loadStorage();
+      fillUserForm();
+      $('inputFecha').value = getTodayISO();
+      $('inputHoraInicio').value = getCurrentTimeHHMM();
+      autofillFromLastRecord();
+      updateKPIs();
+      renderHistory();
+      renderPlaces();
+      if ($('projRendimientoInput')) {
+        $('projRendimientoInput').value = getAverageFuelEfficiency();
+      }
+    });
+  </script>
+  <script>
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js");
+    });
+  }
+  </script>
+</body>
+</html>
