@@ -1,24 +1,25 @@
 const CACHE_NAME = "bitacora-ssr-v1.0.2";
-const ASSETS = ["./", "./index.html", "./manifest.json"];
+const LOCAL_ASSETS = [
+  "./",
+  "./index.html",
+  "./manifest.webmanifest"
+];
+const EXCELJS_CDN = "https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js";
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then(async (cache) => {
+      await cache.addAll(LOCAL_ASSETS);
+
+      try {
+        const res = await fetch(EXCELJS_CDN);
+        if (res.ok) {
+          await cache.put(EXCELJS_CDN, res);
+        }
+      } catch (_) {
+        // Sin conexión en la instalación: la app sigue instalando y usa el respaldo de SheetJS
+      }
+    })
   );
   self.skipWaiting();
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener("fetch", (event) => {
-  event.respondWith(
-    caches.match(event.request).then((cached) => cached || fetch(event.request))
-  );
 });
